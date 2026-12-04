@@ -58,7 +58,7 @@ public final class WidgetUpdater {
 
         views.setTextViewText(R.id.widget_title, "Расписание ПГУ");
         views.setTextViewText(R.id.widget_date, schedule == null ? "нет данных"
-                : (shift > 0 ? "завтра · " : "") + dateLabel(schedule));
+                : (shift == 1 ? "завтра · " : "") + dateLabel(schedule));
         views.setTextViewText(R.id.widget_group, group.isEmpty() ? "" : "Группа " + group);
 
         List<Lesson> lessons = schedule == null ? new ArrayList<>() : schedule.lessons(group);

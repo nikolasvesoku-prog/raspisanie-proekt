@@ -192,7 +192,7 @@ public class MainActivity extends AppCompatActivity {
         spinnerBusy = false;
 
         int shift = ScheduleTimeline.dayShift(schedule, System.currentTimeMillis());
-        dateLabel.setText(schedule == null ? "" : (shift > 0 ? "завтра · " : "") + WidgetUpdater.dateLabel(schedule));
+        dateLabel.setText(schedule == null ? "" : (shift == 1 ? "завтра · " : "") + WidgetUpdater.dateLabel(schedule));
         renderLessons(schedule, group);
         renderCountdown();
         renderStatus(schedule, group);

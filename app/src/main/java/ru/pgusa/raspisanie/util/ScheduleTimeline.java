@@ -35,6 +35,11 @@ public final class ScheduleTimeline {
         }
 
         if (todayDay != null) {
+            boolean hasLessons = false;
+            for (Lesson l : todayDay.lessons(group)) {
+                if (!l.subject.isEmpty()) hasLessons = true;
+            }
+            if (!hasLessons) return nextDay != null ? nextDay : todayDay;
             if (!lessonsOver(todayDay, group, pairs, nowMs)) return todayDay;
             return nextDay != null ? nextDay : todayDay;
         }
