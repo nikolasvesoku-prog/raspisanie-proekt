@@ -116,6 +116,14 @@
                     android:text=""
                     android:textColor="@color/colorTextTertiary"
                     android:textSize="13sp" />
+                <TextView
+                    android:id="@+id/pairsLeft"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text=""
+                    android:textColor="@color/colorTextSecondary"
+                    android:textSize="13sp" />
 
                 <View
                     android:layout_width="match_parent"

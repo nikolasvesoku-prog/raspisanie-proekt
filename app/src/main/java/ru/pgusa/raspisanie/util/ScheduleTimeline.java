@@ -90,4 +90,45 @@ public final class ScheduleTimeline {
         int minutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
         return minutes >= lastEnd;
     }
+    /** «Осталось 2 из 4 пар · до 15:10» для текущего дня или «Завтра 4 пары · до 15:10». */
+    public static String pairsLeftText(DaySchedule day, String group, List<Bells.Pair> pairs,
+                                       long nowMs, int dayShift) {
+        if (day == null || pairs.isEmpty()) return "";
+        java.util.TreeSet<Integer> numbers = new java.util.TreeSet<>();
+        for (Lesson l : day.lessons(group)) {
+            if (l.n > 0 && l.n <= pairs.size()) numbers.add(l.n);
+        }
+        if (numbers.isEmpty()) return "пар нет";
+
+        int total = numbers.size();
+        int lastEnd = -1;
+        for (int n : numbers) {
+            List<Bells.Half> halves = pairs.get(n - 1).halves;
+            lastEnd = Math.max(lastEnd, halves.get(halves.size() - 1).end);
+        }
+
+        Calendar now = Calendar.getInstance();
+        now.setTimeInMillis(nowMs);
+        int minutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+
+        int left = 0;
+        for (int n : numbers) {
+            List<Bells.Half> halves = pairs.get(n - 1).halves;
+            int end = halves.get(halves.size() - 1).end;
+            if (dayShift > 0 || minutes < end) left++;
+        }
+
+        String tail = lastEnd > 0 ? " · до " + Bells.fromMinutes(lastEnd) : "";
+        if (dayShift > 0) return "Завтра " + total + " " + pairsWord(total) + tail;
+        if (left == 0) return "Пары закончились · было " + total + " " + pairsWord(total);
+        return "Осталось " + left + " из " + total + " " + pairsWord(total) + tail;
+    }
+
+    private static String pairsWord(int n) {
+        int mod10 = n % 10;
+        int mod100 = n % 100;
+        if (mod10 == 1 && mod100 != 11) return "пара";
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "пары";
+        return "пар";
+    }
 }

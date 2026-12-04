@@ -49,6 +49,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView dateLabel;
     private TextView bigTimer;
     private TextView subtitle;
+    private TextView pairsLeft;
     private TextView statusLabel;
     private LinearLayout lessonsContainer;
 
@@ -81,6 +82,7 @@ public class MainActivity extends AppCompatActivity {
         dateLabel = findViewById(R.id.dateLabel);
         bigTimer = findViewById(R.id.bigTimer);
         subtitle = findViewById(R.id.subtitle);
+        pairsLeft = findViewById(R.id.pairsLeft);
         statusLabel = findViewById(R.id.statusLabel);
         lessonsContainer = findViewById(R.id.lessonsContainer);
 
@@ -268,6 +270,7 @@ public class MainActivity extends AppCompatActivity {
         subtitle.setText(state.subtitle);
         bigTimer.setText(Bells.formatRemaining(state.targetMs, System.currentTimeMillis()));
         bigTimer.setTextColor(ContextCompat.getColor(this, state.inLesson ? R.color.colorAccentSoft : R.color.colorAccent));
+        pairsLeft.setText(ScheduleTimeline.pairsLeftText(day, store.group(), pairs, System.currentTimeMillis(), shift));
     }
 
     private void renderStatus(DaySchedule schedule, String group) {

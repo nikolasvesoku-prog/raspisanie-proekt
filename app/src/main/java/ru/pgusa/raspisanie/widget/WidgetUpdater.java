@@ -61,7 +61,14 @@ public final class WidgetUpdater {
 
         views.setTextViewText(R.id.widget_title, "Расписание");
         views.setTextViewText(R.id.widget_date, schedule == null ? "нет данных" : dateLabel(schedule));
-        views.setTextViewText(R.id.widget_group, group.isEmpty() ? "" : "Группа " + group);
+        String left = ScheduleTimeline.pairsLeftText(schedule, group, pairs, now, shift);
+        StringBuilder groupLine = new StringBuilder();
+        if (!group.isEmpty()) groupLine.append("Группа ").append(group);
+        if (!left.isEmpty()) {
+            if (groupLine.length() > 0) groupLine.append("\n");
+            groupLine.append(left);
+        }
+        views.setTextViewText(R.id.widget_group, groupLine.toString());
 
         List<Lesson> lessons = schedule == null ? new ArrayList<>() : schedule.lessons(group);
         for (int i = 0; i < ROWS.length; i++) {
