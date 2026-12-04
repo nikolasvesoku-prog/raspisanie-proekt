@@ -20,6 +20,7 @@ import ru.pgusa.raspisanie.model.DaySchedule;
 import ru.pgusa.raspisanie.model.Lesson;
 import ru.pgusa.raspisanie.ui.MainActivity;
 import ru.pgusa.raspisanie.util.Bells;
+import ru.pgusa.raspisanie.util.SubjectShortener;
 import ru.pgusa.raspisanie.util.ScheduleTimeline;
 
 public final class WidgetUpdater {
@@ -68,9 +69,11 @@ public final class WidgetUpdater {
                 String time = l.n > 0 ? Bells.startTime(pairs, l.n) : "";
                 StringBuilder text = new StringBuilder();
                 if (!time.isEmpty()) text.append(time).append("  ");
-                text.append(l.subject);
-                if (!l.room.isEmpty()) text.append("  · ").append(l.room);
+                text.append(SubjectShortener.shorten(l.subject));
+                if (!l.room.isEmpty()) text.append(" · ").append(l.room);
                 views.setTextViewText(ROWS[i], text.toString());
+                views.setTextViewTextSize(ROWS[i], android.util.TypedValue.COMPLEX_UNIT_SP,
+                        text.length() > 30 ? 11f : 12f);
             } else {
                 views.setTextViewText(ROWS[i], "");
             }
