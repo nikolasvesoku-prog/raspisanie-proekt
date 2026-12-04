@@ -215,7 +215,7 @@ public class MainActivity extends AppCompatActivity {
             TextView time = new TextView(this);
             String t = l.n > 0 ? Bells.startTime(pairs, l.n) : (l.n == 0 ? "" : "");
             time.setText(t.isEmpty() ? "—" : t);
-            time.setTextColor(0xFF8C94A3);
+            time.setTextColor(0xFFB99A6E);
             time.setTextSize(15);
             time.setWidth(dp(58));
             row.addView(time);
@@ -251,7 +251,7 @@ public class MainActivity extends AppCompatActivity {
         stateLabel.setText(state.label);
         subtitle.setText(state.subtitle);
         bigTimer.setText(Bells.formatRemaining(state.targetMs, System.currentTimeMillis()));
-        bigTimer.setTextColor(state.inLesson ? 0xFF8EF0A8 : 0xFFFFFFFF);
+        bigTimer.setTextColor(state.inLesson ? 0xFFFFC773 : 0xFFF2A63B);
     }
 
     private void renderStatus(DaySchedule schedule, String group) {

@@ -78,6 +78,7 @@ public final class WidgetUpdater {
         }
         Bells.State state = Bells.resolve(pairs, present, System.currentTimeMillis());
         views.setTextViewText(R.id.widget_state, state.label);
+        views.setTextColor(R.id.widget_timer, state.inLesson ? 0xFFFFC773 : 0xFFF2A63B);
         views.setTextViewText(R.id.widget_subtitle, state.subtitle);
 
         if (state.targetMs > 0) {
