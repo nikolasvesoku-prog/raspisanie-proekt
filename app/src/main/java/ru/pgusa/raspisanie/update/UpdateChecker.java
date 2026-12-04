@@ -1,0 +1,96 @@
+package ru.pgusa.raspisanie.update;
+
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+
+import androidx.core.content.FileProvider;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+
+import ru.pgusa.raspisanie.BuildConfig;
+import ru.pgusa.raspisanie.data.Http;
+
+public final class UpdateChecker {
+
+    public interface Callback {
+        void onResult(String version, String apkUrl);
+    }
+
+    private UpdateChecker() {
+    }
+
+    public static boolean enabled() {
+        return BuildConfig.GITHUB_REPO != null && !BuildConfig.GITHUB_REPO.isEmpty();
+    }
+
+    public static void checkLatest(Callback callback) {
+        if (!enabled()) return;
+        try {
+            String json = Http.getText("https://api.github.com/repos/" + BuildConfig.GITHUB_REPO + "/releases/latest");
+            JSONObject release = new JSONObject(json);
+            String tag = release.optString("tag_name", "").replaceFirst("^[vV]", "");
+            if (tag.isEmpty() || !isNewer(tag, BuildConfig.VERSION_NAME)) return;
+            JSONArray assets = release.optJSONArray("assets");
+            String url = "";
+            if (assets != null) {
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject asset = assets.getJSONObject(i);
+                    String name = asset.optString("name", "");
+                    if (name.toLowerCase().endsWith(".apk")) {
+                        url = asset.optString("browser_download_url", "");
+                        break;
+                    }
+                }
+            }
+            if (url.isEmpty()) return;
+            callback.onResult(tag, url);
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static boolean isNewer(String remote, String current) {
+        String[] a = remote.split("\\.");
+        String[] b = current.split("\\.");
+        int n = Math.max(a.length, b.length);
+        for (int i = 0; i < n; i++) {
+            int x = i < a.length ? parse(a[i]) : 0;
+            int y = i < b.length ? parse(b[i]) : 0;
+            if (x != y) return x > y;
+        }
+        return false;
+    }
+
+    private static int parse(String value) {
+        StringBuilder digits = new StringBuilder();
+        for (char c : value.toCharArray()) {
+            if (Character.isDigit(c)) digits.append(c);
+            else break;
+        }
+        if (digits.length() == 0) return 0;
+        return Integer.parseInt(digits.toString());
+    }
+
+    public static File download(Context context, String url) throws IOException {
+        byte[] data = Http.get(url);
+        File file = new File(context.getCacheDir(), "update.apk");
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(data);
+        }
+        return file;
+    }
+
+    public static Intent installIntent(Context context, File apk) {
+        Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", apk);
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.setDataAndType(uri, "application/vnd.android.package-archive");
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return intent;
+    }
+}

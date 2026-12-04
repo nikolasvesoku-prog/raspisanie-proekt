@@ -1,0 +1,147 @@
+package ru.pgusa.raspisanie.widget;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.os.SystemClock;
+import android.widget.RemoteViews;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Locale;
+
+import ru.pgusa.raspisanie.R;
+import ru.pgusa.raspisanie.data.ScheduleStore;
+import ru.pgusa.raspisanie.model.DaySchedule;
+import ru.pgusa.raspisanie.model.Lesson;
+import ru.pgusa.raspisanie.ui.MainActivity;
+import ru.pgusa.raspisanie.util.Bells;
+
+public final class WidgetUpdater {
+
+    private static final int[] ROWS = {
+            R.id.widget_row1, R.id.widget_row2, R.id.widget_row3,
+            R.id.widget_row4, R.id.widget_row5, R.id.widget_row6
+    };
+
+    private static final String[] MONTHS = {
+            "января", "февраля", "марта", "апреля", "мая", "июня",
+            "июля", "августа", "сентября", "октября", "ноября", "декабря"
+    };
+
+    private WidgetUpdater() {
+    }
+
+    public static void updateAll(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        ComponentName name = new ComponentName(context, ScheduleWidgetProvider.class);
+        int[] ids = manager.getAppWidgetIds(name);
+        if (ids == null || ids.length == 0) return;
+        RemoteViews views = build(context);
+        for (int id : ids) manager.updateAppWidget(id, views);
+        scheduleBoundary(context);
+    }
+
+    public static RemoteViews build(Context context) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_schedule);
+        ScheduleStore store = new ScheduleStore(context);
+        DaySchedule schedule = store.schedule();
+        String group = store.group();
+        List<Bells.Pair> pairs = Bells.parse(store.bells());
+
+        views.setTextViewText(R.id.widget_title, "Расписание ПГУ");
+        views.setTextViewText(R.id.widget_date, schedule == null ? "нет данных" : dateLabel(schedule));
+        views.setTextViewText(R.id.widget_group, group.isEmpty() ? "" : "Группа " + group);
+
+        List<Lesson> lessons = schedule == null ? new ArrayList<>() : schedule.lessons(group);
+        for (int i = 0; i < ROWS.length; i++) {
+            if (i < lessons.size()) {
+                Lesson l = lessons.get(i);
+                String time = l.n > 0 ? Bells.startTime(pairs, l.n) : "";
+                StringBuilder text = new StringBuilder();
+                if (!time.isEmpty()) text.append(time).append("  ");
+                text.append(l.subject);
+                if (!l.room.isEmpty()) text.append("  · ").append(l.room);
+                views.setTextViewText(ROWS[i], text.toString());
+            } else {
+                views.setTextViewText(ROWS[i], "");
+            }
+        }
+
+        java.util.Set<Integer> present = new java.util.HashSet<>();
+        for (Lesson l : lessons) {
+            if (l.n > 0) present.add(l.n);
+        }
+        Bells.State state = Bells.resolve(pairs, present, System.currentTimeMillis());
+        views.setTextViewText(R.id.widget_state, state.label);
+        views.setTextViewText(R.id.widget_subtitle, state.subtitle);
+
+        if (state.targetMs > 0) {
+            long remaining = Math.max(0, state.targetMs - System.currentTimeMillis());
+            views.setChronometerCountDown(R.id.widget_timer, true);
+            views.setChronometer(R.id.widget_timer,
+                    SystemClock.elapsedRealtime() + remaining, "%s", true);
+        } else {
+            views.setChronometerCountDown(R.id.widget_timer, false);
+            views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime(), "%s", false);
+        }
+
+        Intent open = new Intent(context, MainActivity.class);
+        PendingIntent pending = PendingIntent.getActivity(context, 0, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        views.setOnClickPendingIntent(R.id.widget_title, pending);
+        return views;
+    }
+
+    public static String dateLabel(DaySchedule schedule) {
+        try {
+            String[] parts = schedule.date.split("-");
+            int month = Integer.parseInt(parts[1]);
+            int day = Integer.parseInt(parts[2]);
+            String dow = schedule.day == null || schedule.day.isEmpty()
+                    ? "" : capitalize(schedule.day) + ", ";
+            return dow + day + " " + MONTHS[month - 1];
+        } catch (RuntimeException e) {
+            return schedule.date;
+        }
+    }
+
+    private static String capitalize(String s) {
+        if (s.isEmpty()) return s;
+        return s.substring(0, 1).toUpperCase(new Locale("ru")) + s.substring(1);
+    }
+
+    public static void scheduleBoundary(Context context) {
+        ScheduleStore store = new ScheduleStore(context);
+        List<Bells.Pair> pairs = Bells.parse(store.bells());
+        if (pairs.isEmpty()) return;
+        Bells.State state = Bells.resolve(pairs, System.currentTimeMillis());
+        if (state.targetMs <= 0) return;
+        long trigger = state.targetMs + 5000;
+        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (alarmManager == null) return;
+        Intent intent = new Intent(context, ScheduleWidgetProvider.class);
+        intent.setAction(ScheduleWidgetProvider.ACTION_REFRESH);
+        PendingIntent pending = PendingIntent.getBroadcast(context, 1, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        try {
+            alarmManager.set(AlarmManager.RTC_WAKEUP, trigger, pending);
+        } catch (SecurityException ignored) {
+        }
+    }
+
+    public static long nextBoundary(List<Bells.Pair> pairs, long now) {
+        Bells.State state = Bells.resolve(pairs, now);
+        return state.targetMs;
+    }
+
+    static Calendar calendarAt(long ms) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ms);
+        return c;
+    }
+}

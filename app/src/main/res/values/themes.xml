@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Raspisanie" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#7C9CFF</item>
+        <item name="colorOnPrimary">#0E1116</item>
+        <item name="android:colorBackground">#0B0D11</item>
+        <item name="colorSurface">#161A21</item>
+        <item name="android:statusBarColor">#0B0D11</item>
+        <item name="android:navigationBarColor">#0B0D11</item>
+    </style>
+</resources>

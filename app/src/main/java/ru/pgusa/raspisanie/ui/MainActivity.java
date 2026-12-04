@@ -1,0 +1,333 @@
+package ru.pgusa.raspisanie.ui;
+
+import android.app.AlertDialog;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import java.io.File;
+import java.io.IOException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import ru.pgusa.raspisanie.R;
+import ru.pgusa.raspisanie.data.ScheduleRepository;
+import ru.pgusa.raspisanie.data.ScheduleStore;
+import ru.pgusa.raspisanie.model.DaySchedule;
+import ru.pgusa.raspisanie.model.Lesson;
+import ru.pgusa.raspisanie.util.Bells;
+import ru.pgusa.raspisanie.widget.WidgetUpdater;
+import ru.pgusa.raspisanie.update.UpdateChecker;
+import ru.pgusa.raspisanie.work.RefreshWorker;
+
+public class MainActivity extends AppCompatActivity {
+
+    private ScheduleStore store;
+    private Spinner groupSpinner;
+    private TextView stateLabel;
+    private TextView dateLabel;
+    private TextView bigTimer;
+    private TextView subtitle;
+    private TextView statusLabel;
+    private LinearLayout lessonsContainer;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private boolean refreshing;
+    private boolean spinnerBusy;
+
+    private final Runnable ticker = new Runnable() {
+        @Override
+        public void run() {
+            renderCountdown();
+            handler.postDelayed(this, 1000);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        store = new ScheduleStore(this);
+        groupSpinner = findViewById(R.id.groupSpinner);
+        stateLabel = findViewById(R.id.stateLabel);
+        dateLabel = findViewById(R.id.dateLabel);
+        bigTimer = findViewById(R.id.bigTimer);
+        subtitle = findViewById(R.id.subtitle);
+        statusLabel = findViewById(R.id.statusLabel);
+        lessonsContainer = findViewById(R.id.lessonsContainer);
+
+        groupSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (spinnerBusy) return;
+                Object item = parent.getItemAtPosition(position);
+                if (item == null) return;
+                String group = item.toString();
+                if (!group.equals(store.group())) {
+                    store.setGroup(group);
+                    renderAll();
+                    WidgetUpdater.updateAll(MainActivity.this);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+            }
+        });
+
+        findViewById(R.id.refreshButton).setOnClickListener(v -> refreshSchedule(true));
+        statusLabel.setOnLongClickListener(v -> {
+            showSettings();
+            return true;
+        });
+
+        renderAll();
+        RefreshWorker.schedulePeriodic(this);
+        refreshSchedule(false);
+        checkForUpdates();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handler.post(ticker);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        handler.removeCallbacks(ticker);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        executor.shutdownNow();
+    }
+
+    private void refreshSchedule(boolean announce) {
+        if (refreshing) return;
+        refreshing = true;
+        if (announce) Toast.makeText(this, "Обновляю расписание…", Toast.LENGTH_SHORT).show();
+        executor.execute(() -> {
+            ScheduleRepository.Result result = ScheduleRepository.refresh(getApplicationContext());
+            runOnUiThread(() -> {
+                refreshing = false;
+                renderAll();
+                WidgetUpdater.updateAll(MainActivity.this);
+                if (announce) {
+                    Toast.makeText(MainActivity.this, result.message, Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+    }
+
+    private void checkForUpdates() {
+        if (!UpdateChecker.enabled()) return;
+        executor.execute(() -> UpdateChecker.checkLatest((version, url) -> runOnUiThread(() -> {
+            new AlertDialog.Builder(this)
+                    .setTitle("Доступно обновление " + version)
+                    .setMessage("Скачать и установить новую версию?")
+                    .setPositiveButton("Скачать", (d, w) -> downloadUpdate(url))
+                    .setNegativeButton("Позже", null)
+                    .show();
+        })));
+    }
+
+    private void downloadUpdate(String url) {
+        Toast.makeText(this, "Скачиваю обновление…", Toast.LENGTH_SHORT).show();
+        executor.execute(() -> {
+            try {
+                File apk = UpdateChecker.download(MainActivity.this, url);
+                runOnUiThread(() -> startActivity(UpdateChecker.installIntent(MainActivity.this, apk)));
+            } catch (IOException e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        "Не удалось скачать обновление", Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private void renderAll() {
+        DaySchedule schedule = store.schedule();
+        String group = store.group();
+        List<String> groups = new ArrayList<>(store.knownGroups());
+        if (schedule != null) {
+            for (String g : schedule.groupList()) {
+                if (!groups.contains(g)) groups.add(g);
+            }
+        }
+        Collections.sort(groups);
+        if (!group.isEmpty() && !groups.contains(group)) groups.add(group);
+        if (groups.isEmpty() && group.isEmpty()) groups.add("—");
+
+        spinnerBusy = true;
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, groups);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        groupSpinner.setAdapter(adapter);
+        int index = groups.indexOf(group);
+        if (index >= 0) groupSpinner.setSelection(index);
+        spinnerBusy = false;
+
+        dateLabel.setText(schedule == null ? "" : WidgetUpdater.dateLabel(schedule));
+        renderLessons(schedule, group);
+        renderCountdown();
+        renderStatus(schedule, group);
+    }
+
+    private void renderLessons(DaySchedule schedule, String group) {
+        lessonsContainer.removeAllViews();
+        if (schedule == null) return;
+        List<Lesson> lessons = schedule.lessons(group);
+        List<Bells.Pair> pairs = Bells.parse(store.bells());
+        if (lessons.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("На эту дату занятий нет");
+            empty.setTextColor(0xFF8C94A3);
+            empty.setPadding(0, 8, 0, 8);
+            lessonsContainer.addView(empty);
+            return;
+        }
+        for (Lesson l : lessons) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(0, 10, 0, 10);
+
+            TextView time = new TextView(this);
+            String t = l.n > 0 ? Bells.startTime(pairs, l.n) : (l.n == 0 ? "" : "");
+            time.setText(t.isEmpty() ? "—" : t);
+            time.setTextColor(0xFF8C94A3);
+            time.setTextSize(15);
+            time.setWidth(dp(58));
+            row.addView(time);
+
+            TextView subject = new TextView(this);
+            StringBuilder sb = new StringBuilder();
+            if (l.subgroup > 0) sb.append("(").append(l.subgroup).append(" подгр.) ");
+            sb.append(l.subject);
+            if (!l.room.isEmpty()) sb.append(" · ").append(l.room);
+            if (!l.teacher.isEmpty()) sb.append("\n").append(l.teacher);
+            subject.setText(sb.toString());
+            subject.setTextColor(0xFFE8EBF2);
+            subject.setTextSize(16);
+            subject.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(subject);
+            lessonsContainer.addView(row);
+        }
+    }
+
+    private java.util.Set<Integer> presentPairs() {
+        DaySchedule schedule = store.schedule();
+        if (schedule == null) return null;
+        java.util.Set<Integer> set = new java.util.HashSet<>();
+        for (Lesson l : schedule.lessons(store.group())) {
+            if (l.n > 0) set.add(l.n);
+        }
+        return set;
+    }
+
+    private void renderCountdown() {
+        List<Bells.Pair> pairs = Bells.parse(store.bells());
+        Bells.State state = Bells.resolve(pairs, presentPairs(), System.currentTimeMillis());
+        stateLabel.setText(state.label);
+        subtitle.setText(state.subtitle);
+        bigTimer.setText(Bells.formatRemaining(state.targetMs, System.currentTimeMillis()));
+        bigTimer.setTextColor(state.inLesson ? 0xFF8EF0A8 : 0xFFFFFFFF);
+    }
+
+    private void renderStatus(DaySchedule schedule, String group) {
+        StringBuilder sb = new StringBuilder();
+        SimpleDateFormat fmt = new SimpleDateFormat("HH:mm", Locale.getDefault());
+        sb.append("Обновлено: ").append(fmt.format(new Date(store.checkedAt())));
+        if (schedule != null && !schedule.date.isEmpty()) sb.append(" · расписание на ").append(schedule.date);
+        if (schedule != null && !schedule.week.isEmpty()) sb.append(" · ").append(schedule.week);
+        if (!group.isEmpty()) sb.append(" · группа ").append(group);
+        String error = store.lastError();
+        if (!error.isEmpty()) sb.append("\n").append(error);
+        sb.append("\nДанные берутся с pgusa.ru автоматически");
+        statusLabel.setText(sb.toString());
+    }
+
+    private void showSettings() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(20);
+        root.setPadding(pad, dp(8), pad, 0);
+
+        TextView hint = new TextView(this);
+        hint.setText("Время пар: две части пары через запятую, каждая пара — отдельной строкой.\nНапример: 08:00-08:45, 08:50-09:35");
+        hint.setTextColor(0xFF8C94A3);
+        root.addView(hint);
+
+        List<Bells.Pair> pairs = Bells.parse(store.bells());
+        List<EditText> fields = new ArrayList<>();
+        for (int i = 0; i < pairs.size(); i++) {
+            EditText et = new EditText(this);
+            et.setInputType(InputType.TYPE_CLASS_TEXT);
+            et.setText(Bells.pairLabel(pairs.get(i)));
+            root.addView(et);
+            fields.add(et);
+        }
+
+        TextView urlHint = new TextView(this);
+        urlHint.setText("Своя ссылка на PDF (необязательно):");
+        urlHint.setTextColor(0xFF8C94A3);
+        urlHint.setPadding(0, dp(12), 0, 0);
+        root.addView(urlHint);
+
+        EditText url = new EditText(this);
+        url.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+        url.setText(store.customUrl());
+        root.addView(url);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(root);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Звонки и источник")
+                .setView(scroll)
+                .setPositiveButton("Сохранить", (d, w) -> {
+                    StringBuilder spec = new StringBuilder();
+                    for (EditText et : fields) {
+                        if (spec.length() > 0) spec.append(';');
+                        spec.append(et.getText().toString().replace(" ", ""));
+                    }
+                    store.setBells(spec.toString());
+                    store.setCustomUrl(url.getText().toString());
+                    renderAll();
+                    WidgetUpdater.updateAll(this);
+                    refreshSchedule(false);
+                })
+                .setNeutralButton("Сброс", (d, w) -> {
+                    store.setBells(Bells.DEFAULT);
+                    store.setCustomUrl("");
+                    renderAll();
+                    WidgetUpdater.updateAll(this);
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}

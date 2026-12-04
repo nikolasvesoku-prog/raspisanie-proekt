@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Расписание ПГУ</string>
+    <string name="widget_name">Расписание ПГУ</string>
+    <string name="widget_description">Пары на сегодня и время до звонка</string>
+</resources>
