@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.os.SystemClock;
 import android.widget.RemoteViews;
 
+import androidx.core.content.ContextCompat;
+
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
@@ -58,8 +60,7 @@ public final class WidgetUpdater {
         int shift = ScheduleTimeline.dayShift(schedule, now);
 
         views.setTextViewText(R.id.widget_title, "Расписание");
-        views.setTextViewText(R.id.widget_date, schedule == null ? "нет данных"
-                : (shift == 1 ? "завтра · " : "") + dateLabel(schedule));
+        views.setTextViewText(R.id.widget_date, schedule == null ? "нет данных" : dateLabel(schedule));
         views.setTextViewText(R.id.widget_group, group.isEmpty() ? "" : "Группа " + group);
 
         List<Lesson> lessons = schedule == null ? new ArrayList<>() : schedule.lessons(group);
@@ -85,7 +86,8 @@ public final class WidgetUpdater {
         }
         Bells.State state = Bells.resolve(pairs, present, now, shift);
         views.setTextViewText(R.id.widget_state, state.label);
-        views.setTextColor(R.id.widget_timer, state.inLesson ? 0xFFFFC773 : 0xFFF2A63B);
+        views.setTextColor(R.id.widget_timer, ContextCompat.getColor(context,
+                state.inLesson ? R.color.colorAccentSoft : R.color.colorAccent));
         views.setTextViewText(R.id.widget_subtitle, state.subtitle);
 
         if (state.targetMs > 0) {

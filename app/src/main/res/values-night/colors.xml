@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorBackground">#0B0D11</color>
+    <color name="colorSurface">#161A21</color>
+    <color name="colorTextPrimary">#E8EBF2</color>
+    <color name="colorTextSecondary">#AEB6C4</color>
+    <color name="colorTextTertiary">#8C94A3</color>
+    <color name="colorAccent">#F2A63B</color>
+    <color name="colorAccentSoft">#FFC773</color>
+    <color name="colorCardStart">#2E2318</color>
+    <color name="colorCardEnd">#131110</color>
+    <color name="colorCardBorder">#4DF2A63B</color>
+    <color name="colorWidgetStart">#3A2A18</color>
+    <color name="colorWidgetEnd">#12100E</color>
+    <color name="colorWidgetBorder">#59F2A63B</color>
+    <color name="colorButtonText">#1A1206</color>
+    <color name="colorSpinnerBg">#1C2029</color>
+    <color name="colorDivider">#33F2A63B</color>
+</resources>

@@ -16,6 +16,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.content.ContextCompat;
 
 import java.io.File;
 import java.io.IOException;
@@ -65,6 +67,11 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ScheduleStore prefs = new ScheduleStore(this);
+        int themeMode = prefs.themeMode();
+        AppCompatDelegate.setDefaultNightMode(themeMode == 1 ? AppCompatDelegate.MODE_NIGHT_NO
+                : themeMode == 2 ? AppCompatDelegate.MODE_NIGHT_YES
+                : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
@@ -97,6 +104,10 @@ public class MainActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.refreshButton).setOnClickListener(v -> refreshSchedule(true));
+        findViewById(R.id.logoImage).setOnLongClickListener(v -> {
+            showThemeDialog();
+            return true;
+        });
         statusLabel.setOnLongClickListener(v -> {
             showSettings();
             return true;
@@ -192,7 +203,7 @@ public class MainActivity extends AppCompatActivity {
         spinnerBusy = false;
 
         int shift = ScheduleTimeline.dayShift(schedule, System.currentTimeMillis());
-        dateLabel.setText(schedule == null ? "" : (shift == 1 ? "завтра · " : "") + WidgetUpdater.dateLabel(schedule));
+        dateLabel.setText(schedule == null ? "" : WidgetUpdater.dateLabel(schedule));
         renderLessons(schedule, group);
         renderCountdown();
         renderStatus(schedule, group);
@@ -206,7 +217,7 @@ public class MainActivity extends AppCompatActivity {
         if (lessons.isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText("На эту дату занятий нет");
-            empty.setTextColor(0xFF8C94A3);
+            empty.setTextColor(ContextCompat.getColor(this, R.color.colorTextTertiary));
             empty.setPadding(0, 8, 0, 8);
             lessonsContainer.addView(empty);
             return;
@@ -219,7 +230,7 @@ public class MainActivity extends AppCompatActivity {
             TextView time = new TextView(this);
             String t = l.n > 0 ? Bells.startTime(pairs, l.n) : (l.n == 0 ? "" : "");
             time.setText(t.isEmpty() ? "—" : t);
-            time.setTextColor(0xFFB99A6E);
+            time.setTextColor(ContextCompat.getColor(this, R.color.colorTextSecondary));
             time.setTextSize(15);
             time.setWidth(dp(58));
             row.addView(time);
@@ -231,7 +242,7 @@ public class MainActivity extends AppCompatActivity {
             if (!l.room.isEmpty()) sb.append(" · ").append(l.room);
             if (!l.teacher.isEmpty()) sb.append("\n").append(l.teacher);
             subject.setText(sb.toString());
-            subject.setTextColor(0xFFE8EBF2);
+            subject.setTextColor(ContextCompat.getColor(this, R.color.colorTextPrimary));
             subject.setTextSize(16);
             subject.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             row.addView(subject);
@@ -256,7 +267,7 @@ public class MainActivity extends AppCompatActivity {
         stateLabel.setText(state.label);
         subtitle.setText(state.subtitle);
         bigTimer.setText(Bells.formatRemaining(state.targetMs, System.currentTimeMillis()));
-        bigTimer.setTextColor(state.inLesson ? 0xFFFFC773 : 0xFFF2A63B);
+        bigTimer.setTextColor(ContextCompat.getColor(this, state.inLesson ? R.color.colorAccentSoft : R.color.colorAccent));
     }
 
     private void renderStatus(DaySchedule schedule, String group) {
@@ -270,6 +281,21 @@ public class MainActivity extends AppCompatActivity {
         if (!error.isEmpty()) sb.append("\n").append(error);
         sb.append("\nДанные берутся с pgusa.ru автоматически");
         statusLabel.setText(sb.toString());
+    }
+
+    private void showThemeDialog() {
+        String[] items = {"Как в системе", "Светлая", "Тёмная"};
+        new AlertDialog.Builder(this)
+                .setTitle("Тема оформления")
+                .setSingleChoiceItems(items, store.themeMode(), (d, which) -> {
+                    store.setThemeMode(which);
+                    d.dismiss();
+                    AppCompatDelegate.setDefaultNightMode(which == 1 ? AppCompatDelegate.MODE_NIGHT_NO
+                            : which == 2 ? AppCompatDelegate.MODE_NIGHT_YES
+                            : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+                    WidgetUpdater.updateAll(MainActivity.this);
+                })
+                .show();
     }
 
     private void showSettings() {

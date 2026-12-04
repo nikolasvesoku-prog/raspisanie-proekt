@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_orange">#F2A63B</color>
-    <color name="brand_orange_deep">#D9741F</color>
-    <color name="brand_amber">#FFC773</color>
-    <color name="bg_dark">#0B0D11</color>
-    <color name="surface_dark">#161A21</color>
-    <color name="text_main">#E8EBF2</color>
-    <color name="text_muted">#AEB6C4</color>
-    <color name="text_dim">#8C94A3</color>
+    <color name="colorBackground">#F7F3EC</color>
+    <color name="colorSurface">#FFFFFF</color>
+    <color name="colorTextPrimary">#1D1A16</color>
+    <color name="colorTextSecondary">#6B6259</color>
+    <color name="colorTextTertiary">#8C8378</color>
+    <color name="colorAccent">#C96A12</color>
+    <color name="colorAccentSoft">#E08A2B</color>
+    <color name="colorCardStart">#FFF1DC</color>
+    <color name="colorCardEnd">#FFFFFF</color>
+    <color name="colorCardBorder">#4DD97A1F</color>
+    <color name="colorWidgetStart">#FFE9CF</color>
+    <color name="colorWidgetEnd">#FFFFFF</color>
+    <color name="colorWidgetBorder">#66D97A1F</color>
+    <color name="colorButtonText">#FFFFFF</color>
+    <color name="colorSpinnerBg">#F1E7D8</color>
+    <color name="colorDivider">#33D97A1F</color>
 </resources>

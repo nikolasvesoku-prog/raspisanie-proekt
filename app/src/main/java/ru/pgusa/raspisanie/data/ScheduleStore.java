@@ -18,6 +18,7 @@ public class ScheduleStore {
     private static final String K_CHECKED_AT = "checked_at";
     private static final String K_GROUPS = "known_groups";
     private static final String K_DAYS = "days_json";
+    private static final String K_THEME = "theme_mode";
 
     private final SharedPreferences prefs;
 
@@ -41,6 +42,14 @@ public class ScheduleStore {
             prefs.edit().putString(K_JSON, schedule.toJson().toString()).apply();
         } catch (JSONException ignored) {
         }
+    }
+
+    public int themeMode() {
+        return prefs.getInt(K_THEME, 0);
+    }
+
+    public void setThemeMode(int mode) {
+        prefs.edit().putInt(K_THEME, mode).apply();
     }
 
     public String group() {
