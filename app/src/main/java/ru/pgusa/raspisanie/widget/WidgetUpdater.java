@@ -20,6 +20,7 @@ import ru.pgusa.raspisanie.model.DaySchedule;
 import ru.pgusa.raspisanie.model.Lesson;
 import ru.pgusa.raspisanie.ui.MainActivity;
 import ru.pgusa.raspisanie.util.Bells;
+import ru.pgusa.raspisanie.util.ScheduleTimeline;
 
 public final class WidgetUpdater {
 
@@ -49,12 +50,15 @@ public final class WidgetUpdater {
     public static RemoteViews build(Context context) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_schedule);
         ScheduleStore store = new ScheduleStore(context);
-        DaySchedule schedule = store.schedule();
         String group = store.group();
         List<Bells.Pair> pairs = Bells.parse(store.bells());
+        long now = System.currentTimeMillis();
+        DaySchedule schedule = ScheduleTimeline.active(store.days(), group, pairs, now);
+        int shift = ScheduleTimeline.dayShift(schedule, now);
 
         views.setTextViewText(R.id.widget_title, "Расписание ПГУ");
-        views.setTextViewText(R.id.widget_date, schedule == null ? "нет данных" : dateLabel(schedule));
+        views.setTextViewText(R.id.widget_date, schedule == null ? "нет данных"
+                : (shift > 0 ? "завтра · " : "") + dateLabel(schedule));
         views.setTextViewText(R.id.widget_group, group.isEmpty() ? "" : "Группа " + group);
 
         List<Lesson> lessons = schedule == null ? new ArrayList<>() : schedule.lessons(group);
@@ -76,7 +80,7 @@ public final class WidgetUpdater {
         for (Lesson l : lessons) {
             if (l.n > 0) present.add(l.n);
         }
-        Bells.State state = Bells.resolve(pairs, present, System.currentTimeMillis());
+        Bells.State state = Bells.resolve(pairs, present, now, shift);
         views.setTextViewText(R.id.widget_state, state.label);
         views.setTextColor(R.id.widget_timer, state.inLesson ? 0xFFFFC773 : 0xFFF2A63B);
         views.setTextViewText(R.id.widget_subtitle, state.subtitle);
@@ -120,7 +124,16 @@ public final class WidgetUpdater {
         ScheduleStore store = new ScheduleStore(context);
         List<Bells.Pair> pairs = Bells.parse(store.bells());
         if (pairs.isEmpty()) return;
-        Bells.State state = Bells.resolve(pairs, System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        DaySchedule day = ScheduleTimeline.active(store.days(), store.group(), pairs, now);
+        java.util.Set<Integer> present = new java.util.HashSet<>();
+        if (day != null) {
+            for (Lesson l : day.lessons(store.group())) {
+                if (l.n > 0) present.add(l.n);
+            }
+        }
+        int shift = ScheduleTimeline.dayShift(day, now);
+        Bells.State state = Bells.resolve(pairs, present, now, shift);
         if (state.targetMs <= 0) return;
         long trigger = state.targetMs + 5000;
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);

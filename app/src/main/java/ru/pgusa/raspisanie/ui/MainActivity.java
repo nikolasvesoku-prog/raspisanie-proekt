@@ -34,6 +34,7 @@ import ru.pgusa.raspisanie.data.ScheduleStore;
 import ru.pgusa.raspisanie.model.DaySchedule;
 import ru.pgusa.raspisanie.model.Lesson;
 import ru.pgusa.raspisanie.util.Bells;
+import ru.pgusa.raspisanie.util.ScheduleTimeline;
 import ru.pgusa.raspisanie.widget.WidgetUpdater;
 import ru.pgusa.raspisanie.update.UpdateChecker;
 import ru.pgusa.raspisanie.work.RefreshWorker;
@@ -168,11 +169,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void renderAll() {
-        DaySchedule schedule = store.schedule();
+        List<Bells.Pair> pairs = Bells.parse(store.bells());
+        List<DaySchedule> days = store.days();
         String group = store.group();
+        DaySchedule schedule = ScheduleTimeline.active(days, group, pairs, System.currentTimeMillis());
         List<String> groups = new ArrayList<>(store.knownGroups());
-        if (schedule != null) {
-            for (String g : schedule.groupList()) {
+        for (DaySchedule d : days) {
+            for (String g : d.groupList()) {
                 if (!groups.contains(g)) groups.add(g);
             }
         }
@@ -188,7 +191,8 @@ public class MainActivity extends AppCompatActivity {
         if (index >= 0) groupSpinner.setSelection(index);
         spinnerBusy = false;
 
-        dateLabel.setText(schedule == null ? "" : WidgetUpdater.dateLabel(schedule));
+        int shift = ScheduleTimeline.dayShift(schedule, System.currentTimeMillis());
+        dateLabel.setText(schedule == null ? "" : (shift > 0 ? "завтра · " : "") + WidgetUpdater.dateLabel(schedule));
         renderLessons(schedule, group);
         renderCountdown();
         renderStatus(schedule, group);
@@ -235,11 +239,10 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private java.util.Set<Integer> presentPairs() {
-        DaySchedule schedule = store.schedule();
+    private java.util.Set<Integer> presentPairs(DaySchedule schedule, String group) {
         if (schedule == null) return null;
         java.util.Set<Integer> set = new java.util.HashSet<>();
-        for (Lesson l : schedule.lessons(store.group())) {
+        for (Lesson l : schedule.lessons(group)) {
             if (l.n > 0) set.add(l.n);
         }
         return set;
@@ -247,7 +250,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void renderCountdown() {
         List<Bells.Pair> pairs = Bells.parse(store.bells());
-        Bells.State state = Bells.resolve(pairs, presentPairs(), System.currentTimeMillis());
+        DaySchedule day = ScheduleTimeline.active(store.days(), store.group(), pairs, System.currentTimeMillis());
+        int shift = ScheduleTimeline.dayShift(day, System.currentTimeMillis());
+        Bells.State state = Bells.resolve(pairs, presentPairs(day, store.group()), System.currentTimeMillis(), shift);
         stateLabel.setText(state.label);
         subtitle.setText(state.subtitle);
         bigTimer.setText(Bells.formatRemaining(state.targetMs, System.currentTimeMillis()));

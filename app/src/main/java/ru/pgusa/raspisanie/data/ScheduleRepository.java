@@ -82,14 +82,15 @@ public final class ScheduleRepository {
             if (dates.get(i).compareTo(today) < 0) ordered.add(dates.get(i));
         }
 
+        List<DaySchedule> fetched = new ArrayList<>();
+        String source = "";
         int datesTried = 0;
         for (String date : ordered) {
-            if (datesTried >= 3) break;
+            if (datesTried >= 4 || fetched.size() >= 2) break;
             datesTried++;
 
             DaySchedule merged = new DaySchedule();
             merged.date = date;
-            String source = "";
             for (SiteFetcher.Doc doc : byDate.get(date)) {
                 try {
                     byte[] data = Http.get(doc.url);
@@ -106,22 +107,31 @@ public final class ScheduleRepository {
                 } catch (IOException | RuntimeException ignored) {
                 }
             }
-            if (merged.groups.isEmpty()) continue;
-
-            store.saveSchedule(merged, source);
-            store.rememberGroups(merged.groupList());
-            if (group.isEmpty()) {
-                group = merged.groupList().get(0);
-                store.setGroup(group);
-            }
-            boolean hasGroup = merged.groups.containsKey(group);
-            store.setError(hasGroup ? ""
-                    : "В расписании на " + date + " нет группы " + group + " — выберите группу в списке сверху");
-            return new Result(true, "Расписание на " + date + " загружено, групп: " + merged.groups.size());
+            if (!merged.groups.isEmpty()) fetched.add(merged);
         }
 
-        store.setError("Не удалось разобрать расписание");
-        return new Result(false, "Не удалось разобрать расписание");
+        if (fetched.isEmpty()) {
+            store.setError("Не удалось разобрать расписание");
+            return new Result(false, "Не удалось разобрать расписание");
+        }
+
+        store.saveDays(fetched, source);
+        List<String> allGroups = new ArrayList<>();
+        for (DaySchedule d : fetched) allGroups.addAll(d.groupList());
+        store.rememberGroups(allGroups);
+
+        DaySchedule first = fetched.get(0);
+        if (group.isEmpty()) {
+            group = first.groupList().get(0);
+            store.setGroup(group);
+        }
+        boolean hasGroup = false;
+        for (DaySchedule d : fetched) {
+            if (d.groups.containsKey(group)) hasGroup = true;
+        }
+        store.setError(hasGroup ? ""
+                : "Группы " + group + " нет в расписании на " + first.date + " — выберите группу в списке сверху");
+        return new Result(true, "Загружено дней: " + fetched.size() + ", групп: " + allGroups.size());
     }
 
     public static boolean groupsMatch(DaySchedule schedule, String group) {

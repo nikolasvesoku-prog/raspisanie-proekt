@@ -114,6 +114,13 @@ public final class Bells {
      *                null — учитывать все пары; пустой набор — занятий нет.
      */
     public static State resolve(List<Pair> pairs, java.util.Set<Integer> present, long nowMs) {
+        return resolve(pairs, present, nowMs, 0);
+    }
+
+    /**
+     * @param dayShift 0 — расписание на сегодня, 1 — на завтра и т.д.
+     */
+    public static State resolve(List<Pair> pairs, java.util.Set<Integer> present, long nowMs, int dayShift) {
         State state = new State();
         if (pairs.isEmpty()) {
             state.label = "Звонки не настроены";
@@ -133,6 +140,18 @@ public final class Bells {
             state.label = "Занятий нет";
             state.subtitle = "на сегодня пар нет";
             state.targetMs = 0;
+            return state;
+        }
+
+        if (dayShift > 0) {
+            int firstIndex = selected.get(0);
+            Calendar base = (Calendar) now.clone();
+            base.add(Calendar.DAY_OF_MONTH, dayShift);
+            state.pairIndex = firstIndex;
+            state.inLesson = false;
+            state.targetMs = atMinutes(base, pairs.get(firstIndex).halves.get(0).start);
+            state.label = "До начала занятий";
+            state.subtitle = (dayShift == 1 ? "завтра, " : "") + "до " + (firstIndex + 1) + " пары";
             return state;
         }
 

@@ -17,6 +17,7 @@ public class ScheduleStore {
     private static final String K_ERROR = "last_error";
     private static final String K_CHECKED_AT = "checked_at";
     private static final String K_GROUPS = "known_groups";
+    private static final String K_DAYS = "days_json";
 
     private final SharedPreferences prefs;
 
@@ -73,6 +74,42 @@ public class ScheduleStore {
 
     public void setError(String message) {
         prefs.edit().putString(K_ERROR, message == null ? "" : message).apply();
+    }
+
+    public java.util.List<DaySchedule> days() {
+        java.util.List<DaySchedule> list = new java.util.ArrayList<>();
+        String json = prefs.getString(K_DAYS, null);
+        if (json == null) {
+            DaySchedule single = schedule();
+            if (single != null) list.add(single);
+            return list;
+        }
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(json);
+            for (int i = 0; i < arr.length(); i++) {
+                list.add(DaySchedule.fromJson(arr.getJSONObject(i).toString()));
+            }
+        } catch (JSONException ignored) {
+        }
+        return list;
+    }
+
+    public void saveDays(java.util.List<DaySchedule> days, String source) {
+        org.json.JSONArray arr = new org.json.JSONArray();
+        for (DaySchedule d : days) {
+            d.source = source;
+            try {
+                arr.put(d.toJson());
+            } catch (JSONException ignored) {
+            }
+        }
+        prefs.edit().putString(K_DAYS, arr.toString()).apply();
+        if (!days.isEmpty()) {
+            try {
+                prefs.edit().putString(K_JSON, days.get(0).toJson().toString()).apply();
+            } catch (JSONException ignored) {
+            }
+        }
     }
 
     public long checkedAt() {
