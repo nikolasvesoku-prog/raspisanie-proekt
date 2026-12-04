@@ -57,7 +57,7 @@ public final class WidgetUpdater {
         DaySchedule schedule = ScheduleTimeline.active(store.days(), group, pairs, now);
         int shift = ScheduleTimeline.dayShift(schedule, now);
 
-        views.setTextViewText(R.id.widget_title, "Расписание ПГУ");
+        views.setTextViewText(R.id.widget_title, "Расписание");
         views.setTextViewText(R.id.widget_date, schedule == null ? "нет данных"
                 : (shift == 1 ? "завтра · " : "") + dateLabel(schedule));
         views.setTextViewText(R.id.widget_group, group.isEmpty() ? "" : "Группа " + group);
