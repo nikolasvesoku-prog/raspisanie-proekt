@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import ru.pgusa.raspisanie.model.DaySchedule;
 import ru.pgusa.raspisanie.model.Lesson;
@@ -38,6 +39,7 @@ public final class ScheduleRepository {
                 DaySchedule s = PdfParser.parse(context, data);
                 if (!s.groups.isEmpty()) {
                     store.saveSchedule(s, custom);
+                    store.rememberGroups(s.groupList());
                     if (group.isEmpty()) store.setGroup(s.groupList().get(0));
                     store.setError("");
                     return new Result(true, "Расписание загружено: " + (s.date.isEmpty() ? "файл" : s.date));
@@ -59,49 +61,63 @@ public final class ScheduleRepository {
             return new Result(false, "Файлы расписания не найдены");
         }
 
-        String today = SiteFetcher.today();
-        List<SiteFetcher.Doc> upcoming = new ArrayList<>();
-        List<SiteFetcher.Doc> past = new ArrayList<>();
+        // все файлы одного дня объединяем: у разных факультетов разные группы
+        Map<String, List<SiteFetcher.Doc>> byDate = new TreeMap<>();
         for (SiteFetcher.Doc d : docs) {
-            if (d.date.compareTo(today) >= 0) upcoming.add(d);
-            else past.add(d);
-        }
-        upcoming.sort((a, b) -> a.date.compareTo(b.date));
-        past.sort((a, b) -> b.date.compareTo(a.date));
-        List<SiteFetcher.Doc> ordered = new ArrayList<>(upcoming);
-        ordered.addAll(past);
-
-        DaySchedule fallback = null;
-        String fallbackUrl = "";
-        int attempts = 0;
-        for (SiteFetcher.Doc doc : ordered) {
-            if (attempts >= 8) break;
-            attempts++;
-            try {
-                byte[] data = Http.get(doc.url);
-                DaySchedule s = PdfParser.parse(context, data);
-                if (s.groups.isEmpty()) continue;
-                if (group.isEmpty() || s.groups.containsKey(group)) {
-                    store.saveSchedule(s, doc.url);
-                    store.rememberGroups(s.groupList());
-                    if (group.isEmpty()) store.setGroup(s.groupList().get(0));
-                    store.setError("");
-                    return new Result(true, "Расписание " + doc.date + " загружено");
-                }
-                if (fallback == null) {
-                    fallback = s;
-                    fallbackUrl = doc.url;
-                }
-            } catch (IOException | RuntimeException ignored) {
+            List<SiteFetcher.Doc> list = byDate.get(d.date);
+            if (list == null) {
+                list = new ArrayList<>();
+                byDate.put(d.date, list);
             }
+            list.add(d);
         }
 
-        if (fallback != null) {
-            store.saveSchedule(fallback, fallbackUrl);
-            store.rememberGroups(fallback.groupList());
-            if (group.isEmpty()) store.setGroup(fallback.groupList().get(0));
-            store.setError("Группа " + group + " не найдена в новых файлах — показано последнее доступное расписание");
-            return new Result(true, "Группа " + group + " не найдена, показано последнее расписание");
+        String today = SiteFetcher.today();
+        List<String> dates = new ArrayList<>(byDate.keySet());
+        List<String> ordered = new ArrayList<>();
+        for (String d : dates) {
+            if (d.compareTo(today) >= 0) ordered.add(d);
+        }
+        for (int i = dates.size() - 1; i >= 0; i--) {
+            if (dates.get(i).compareTo(today) < 0) ordered.add(dates.get(i));
+        }
+
+        int datesTried = 0;
+        for (String date : ordered) {
+            if (datesTried >= 3) break;
+            datesTried++;
+
+            DaySchedule merged = new DaySchedule();
+            merged.date = date;
+            String source = "";
+            for (SiteFetcher.Doc doc : byDate.get(date)) {
+                try {
+                    byte[] data = Http.get(doc.url);
+                    DaySchedule s = PdfParser.parse(context, data);
+                    if (s.groups.isEmpty()) continue;
+                    if (merged.day.isEmpty() && !s.day.isEmpty()) merged.day = s.day;
+                    if (merged.week.isEmpty() && !s.week.isEmpty()) merged.week = s.week;
+                    for (Map.Entry<String, List<Lesson>> e : s.groups.entrySet()) {
+                        if (!merged.groups.containsKey(e.getKey())) {
+                            merged.groups.put(e.getKey(), e.getValue());
+                        }
+                    }
+                    if (source.isEmpty()) source = doc.url;
+                } catch (IOException | RuntimeException ignored) {
+                }
+            }
+            if (merged.groups.isEmpty()) continue;
+
+            store.saveSchedule(merged, source);
+            store.rememberGroups(merged.groupList());
+            if (group.isEmpty()) {
+                group = merged.groupList().get(0);
+                store.setGroup(group);
+            }
+            boolean hasGroup = merged.groups.containsKey(group);
+            store.setError(hasGroup ? ""
+                    : "В расписании на " + date + " нет группы " + group + " — выберите группу в списке сверху");
+            return new Result(true, "Расписание на " + date + " загружено, групп: " + merged.groups.size());
         }
 
         store.setError("Не удалось разобрать расписание");

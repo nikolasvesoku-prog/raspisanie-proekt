@@ -29,7 +29,7 @@ public final class SiteFetcher {
     private static final Pattern CARD = Pattern.compile(
             "(?is)<a class=\"document-card__link\" href=\"([^\"]+)\"></a>.*?<h4 class=\"document-card__title\">(.*?)</h4>");
     private static final Pattern DAY_FILE = Pattern.compile(
-            "(?i)^\\s*расписание\\s+(\\d{2})\\.(\\d{2})\\.(\\d{4})");
+            "(?i)^\\s*расписание(?:\\s+занятий)?(?:\\s+на)?\\s+(\\d{2})\\.(\\d{2})\\.(\\d{4})");
     private static final SimpleDateFormat ISO = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
     public static class Doc {
