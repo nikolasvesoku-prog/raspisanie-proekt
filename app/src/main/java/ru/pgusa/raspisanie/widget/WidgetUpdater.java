@@ -29,7 +29,7 @@ public final class WidgetUpdater {
 
     private static final int[] ROWS = {
             R.id.widget_row1, R.id.widget_row2, R.id.widget_row3,
-            R.id.widget_row4, R.id.widget_row5, R.id.widget_row6
+            R.id.widget_row4, R.id.widget_row5
     };
 
     private static final String[] MONTHS = {
@@ -62,13 +62,7 @@ public final class WidgetUpdater {
         views.setTextViewText(R.id.widget_title, "Расписание");
         views.setTextViewText(R.id.widget_date, schedule == null ? "нет данных" : dateLabel(schedule));
         String left = ScheduleTimeline.pairsLeftText(schedule, group, pairs, now, shift);
-        StringBuilder groupLine = new StringBuilder();
-        if (!group.isEmpty()) groupLine.append("Группа ").append(group);
-        if (!left.isEmpty()) {
-            if (groupLine.length() > 0) groupLine.append("\n");
-            groupLine.append(left);
-        }
-        views.setTextViewText(R.id.widget_group, groupLine.toString());
+        views.setTextViewText(R.id.widget_group, left);
 
         List<Lesson> lessons = schedule == null ? new ArrayList<>() : schedule.lessons(group);
         for (int i = 0; i < ROWS.length; i++) {
