@@ -119,9 +119,9 @@ public final class ScheduleTimeline {
         }
 
         String tail = lastEnd > 0 ? " · до " + Bells.fromMinutes(lastEnd) : "";
-        if (dayShift > 0) return "Завтра " + total + " " + pairsWord(total) + tail;
-        if (left == 0) return "Пары закончились · было " + total + " " + pairsWord(total);
-        return "Осталось " + left + " из " + total + " " + pairsWord(total) + tail;
+        if (dayShift > 0) return total + " " + pairsWord(total) + tail;
+        if (left == 0) return "Все пары прошли" + tail;
+        return "Осталось " + left + " из " + total + tail;
     }
 
     private static String pairsWord(int n) {

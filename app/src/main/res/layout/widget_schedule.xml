@@ -104,14 +104,14 @@
                 android:textSize="11sp" />
 
             <TextView
-                android:id="@+id/widget_group"
+android:id="@+id/widget_group"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text=""
                 android:textColor="@color/colorTextTertiary"
-                android:textSize="11sp" />
+                android:textSize="10sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
