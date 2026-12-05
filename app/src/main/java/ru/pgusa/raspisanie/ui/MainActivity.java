@@ -227,7 +227,8 @@ public class MainActivity extends AppCompatActivity {
             } catch (NumberFormatException ignored) {
             }
         }
-        return l.n > 0 ? l.n * 100L : 99999L;
+        long[] starts = {480, 585, 710, 815, 915};
+        return (l.n >= 1 && l.n <= starts.length) ? starts[l.n - 1] : 99999L;
     }
 
     private static List<Lesson> mergeSamePairs(List<Lesson> source) {
@@ -301,7 +302,7 @@ public class MainActivity extends AppCompatActivity {
             StringBuilder sb = new StringBuilder();
             if (l.subgroup > 0) sb.append("(").append(l.subgroup).append(") ");
             sb.append(l.subject);
-            if (!l.room.isEmpty() && !l.subject.trim().endsWith(l.room)) sb.append(" · ").append(l.room);
+
             subject.setText(sb.toString());
             subject.setTextColor(ContextCompat.getColor(this, R.color.colorTextPrimary));
             subject.setTextSize(16);
