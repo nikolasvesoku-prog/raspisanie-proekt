@@ -368,6 +368,7 @@ public final class PdfParser {
                 restBuilder.append(line.get(i).t);
             }
             String rest = restBuilder.toString().trim();
+            String rawRest = rest;
             if (rest.isEmpty()) continue;
 
             String room = "";
@@ -383,7 +384,7 @@ public final class PdfParser {
             if (!pairToken.isEmpty()) {
                 if (countSubgroups(rest) >= 2) {
                     java.util.List<String> roomsAll = new ArrayList<>();
-                    Matcher tailM = Pattern.compile("[-–—]\\s*([^–—-]+)$").matcher(rest);
+                    Matcher tailM = Pattern.compile("[-–—]\\s*([^–—-]+)$").matcher(rawRest);
                     if (tailM.find()) {
                         for (String r : tailM.group(1).split(",")) {
                             String rr = r.replaceAll("[^0-9А-Яа-яA-Za-z]", "").trim();

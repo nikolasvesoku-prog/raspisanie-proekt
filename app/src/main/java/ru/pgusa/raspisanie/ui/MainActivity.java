@@ -219,6 +219,17 @@ public class MainActivity extends AppCompatActivity {
         renderStatus(schedule, group);
     }
 
+    private static long orderKey(Lesson l) {
+        if (l.clock != null && l.clock.contains(":")) {
+            String[] p = l.clock.split(":");
+            try {
+                return Long.parseLong(p[0]) * 60 + Long.parseLong(p[1]);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return l.n > 0 ? l.n * 100L : 99999L;
+    }
+
     private static List<Lesson> mergeSamePairs(List<Lesson> source) {
         List<Lesson> out = new ArrayList<>();
         java.util.LinkedHashMap<Integer, List<Lesson>> byNumber = new java.util.LinkedHashMap<>();
@@ -250,8 +261,10 @@ public class MainActivity extends AppCompatActivity {
             merged.teacher = teacher.toString();
             out.add(merged);
         }
-        out.addAll(plain);
-        return out;
+        List<Lesson> all = new ArrayList<>(out);
+        all.addAll(plain);
+        Collections.sort(all, (a, b) -> Long.compare(orderKey(a), orderKey(b)));
+        return all;
     }
 
     private void renderLessons(DaySchedule schedule, String group) {
