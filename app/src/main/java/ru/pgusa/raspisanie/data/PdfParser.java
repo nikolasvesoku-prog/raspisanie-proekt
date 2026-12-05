@@ -248,6 +248,13 @@ public final class PdfParser {
         return sb.toString().trim();
     }
 
+    private static int countSubgroups(String text) {
+        Matcher m = SUBGROUP.matcher(text);
+        int count = 0;
+        while (m.find()) count++;
+        return count;
+    }
+
     private static int firstNumber(String token) {
         String digits = token.replaceAll("[^\\d,]", "");
         if (digits.isEmpty()) return 0;
@@ -322,6 +329,37 @@ public final class PdfParser {
             boolean standalone = rest.matches("(?i).*(практика|самоподготовк|каникул|сессия|гиа).*");
 
             if (!pairToken.isEmpty()) {
+                if (countSubgroups(rest) >= 2) {
+                    java.util.List<String> roomsAll = new ArrayList<>();
+                    Matcher tailM = Pattern.compile("[-–—]\\s*(\\d{1,3}[А-Яа-яA-Za-z]*)\\s*(?:,\\s*(\\d{1,3}[А-Яа-яA-Za-z]*))?\\s*$").matcher(rest);
+                    if (tailM.find()) {
+                        roomsAll.add(tailM.group(1));
+                        if (tailM.group(2) != null) roomsAll.add(tailM.group(2));
+                    }
+                    java.util.List<String> teachersAll = new ArrayList<>();
+                    Matcher parM = Pattern.compile("\\(([^()]*[.][^()]*)\\)").matcher(rest);
+                    while (parM.find()) {
+                        for (String t : parM.group(1).split(",")) {
+                            String name = t.replaceAll("[()]", " ").trim();
+                            if (!name.isEmpty() && !teachersAll.contains(name)) teachersAll.add(name);
+                        }
+                    }
+                    Matcher pm = Pattern.compile("^(.*?)\\(\\s*(\\d)\\s*подгр[а-я.]*\\)\\s*,?\\s*").matcher(rest);
+                    int index = 0;
+                    int position = 0;
+                    while (pm.find(position)) {
+                        Lesson part = new Lesson();
+                        part.n = firstNumber(pairToken);
+                        part.subgroup = Integer.parseInt(pm.group(2));
+                        part.subject = pm.group(1).replaceAll("^[\\s,;\\-–—]+", "").replaceAll("[\\s,;\\-–—]+$", "").trim();
+                        if (index < teachersAll.size()) part.teacher = teachersAll.get(index);
+                        if (index < roomsAll.size()) part.room = roomsAll.get(index);
+                        lessons.add(part);
+                        position = pm.end();
+                        index++;
+                    }
+                    continue;
+                }
                 Lesson l = new Lesson(); l.n = firstNumber(pairToken); l.subject = rest; l.teacher = teacher; l.room = room; extractSubgroup(l); lessons.add(l);
                 continue;
             }
