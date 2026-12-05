@@ -103,6 +103,7 @@ public final class PdfParser {
         schedule.groups.putAll(best);
         splitMultiSubgroup(schedule);
         splitCommaSubgroup(schedule);
+        splitInnerPairs(schedule);
         return schedule;
     }
 
@@ -217,6 +218,41 @@ public final class PdfParser {
                 }
             }
             entry.setValue(result);
+        }
+    }
+
+    private static void splitInnerPairs(DaySchedule schedule) {
+        Pattern inner = Pattern.compile("\\s(\\d{1,2})\\s*п\\.?\\s");
+        for (Map.Entry<String, List<Lesson>> e : schedule.groups.entrySet()) {
+            List<Lesson> result = new ArrayList<>();
+            for (Lesson l : e.getValue()) {
+                String text = l.subject;
+                Matcher mm = inner.matcher(text);
+                if (!mm.find()) { result.add(l); continue; }
+                int lastCut = 0;
+                int number = l.n;
+                do {
+                    String chunk = text.substring(lastCut, mm.start()).trim();
+                    if (!chunk.isEmpty()) {
+                        Lesson part = new Lesson();
+                        part.n = number;
+                        part.subject = chunk;
+                        splitDashLesson(part);
+                        result.add(part);
+                    }
+                    number = Integer.parseInt(mm.group(1));
+                    lastCut = mm.end();
+                } while (mm.find());
+                String tail = text.substring(lastCut).trim();
+                if (!tail.isEmpty()) {
+                    Lesson part = new Lesson();
+                    part.n = number;
+                    part.subject = tail;
+                    splitDashLesson(part);
+                    result.add(part);
+                }
+            }
+            e.setValue(result);
         }
     }
 
