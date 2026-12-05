@@ -253,7 +253,7 @@ public class MainActivity extends AppCompatActivity {
             StringBuilder sb = new StringBuilder();
             if (l.subgroup > 0) sb.append("(").append(l.subgroup).append(") ");
             sb.append(l.subject);
-            if (!l.room.isEmpty()) sb.append(" · ").append(l.room);
+            if (!l.room.isEmpty() && !l.subject.trim().endsWith(l.room)) sb.append(" · ").append(l.room);
             subject.setText(sb.toString());
             subject.setTextColor(ContextCompat.getColor(this, R.color.colorTextPrimary));
             subject.setTextSize(16);

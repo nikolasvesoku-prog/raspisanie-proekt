@@ -101,7 +101,39 @@ public final class PdfParser {
         }
         LinkedHashMap<String, List<Lesson>> best = score(table) >= score(columns) ? table : columns;
         schedule.groups.putAll(best);
+        splitMultiSubgroup(schedule);
         return schedule;
+    }
+
+    private static void splitMultiSubgroup(DaySchedule schedule) {
+        for (Map.Entry<String, List<Lesson>> entry : schedule.groups.entrySet()) {
+            List<Lesson> source = entry.getValue();
+            List<Lesson> result = new ArrayList<>();
+            for (Lesson l : source) {
+                List<String> marks = new ArrayList<>();
+                Matcher sm = SUBGROUP.matcher(l.subject);
+                while (sm.find()) marks.add(sm.group(1));
+                if (marks.size() < 2) {
+                    result.add(l);
+                    continue;
+                }
+                String text = l.subject;
+                int previous = 0;
+                Matcher m2 = SUBGROUP.matcher(text);
+                while (m2.find()) {
+                    Lesson part = new Lesson();
+                    part.n = l.n;
+                    part.subgroup = Integer.parseInt(m2.group(1));
+                    String chunk = text.substring(previous, m2.start());
+                    chunk = chunk.replaceAll("^[\\s,;\\-–—]+", "").replaceAll("[\\s,;\\-–—]+$", "");
+                    part.subject = chunk;
+                    splitDashLesson(part);
+                    result.add(part);
+                    previous = m2.end();
+                }
+            }
+            entry.setValue(result);
+        }
     }
 
     private static int score(Map<String, List<Lesson>> groups) {

@@ -73,7 +73,7 @@ public final class WidgetUpdater {
                 if (!time.isEmpty()) text.append(time).append("  ");
                 if (l.subgroup > 0) text.append("(").append(l.subgroup).append(") ");
                 text.append(SubjectShortener.shorten(l.subject));
-                if (!l.room.isEmpty()) text.append(" · ").append(l.room);
+                if (!l.room.isEmpty() && !l.subject.trim().endsWith(l.room)) text.append(" · ").append(l.room);
                 views.setTextViewText(ROWS[i], text.toString());
                 views.setTextViewTextSize(ROWS[i], android.util.TypedValue.COMPLEX_UNIT_SP,
                         text.length() > 30 ? 11f : 12f);
