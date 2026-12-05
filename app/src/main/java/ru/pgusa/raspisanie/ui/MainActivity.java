@@ -264,6 +264,7 @@ public class MainActivity extends AppCompatActivity {
                 if (subject.length() > 0) subject.append(", ");
                 if (l.subgroup > 0) subject.append("(").append(l.subgroup).append(") ");
                 subject.append(l.subject);
+                if (!l.room.isEmpty() && !l.subject.trim().endsWith(l.room)) subject.append(" · ").append(l.room);
 
                 if (!l.teacher.isEmpty()) {
                     if (teacher.length() > 0) teacher.append(", ");
@@ -314,6 +315,7 @@ public class MainActivity extends AppCompatActivity {
             StringBuilder sb = new StringBuilder();
             if (l.subgroup > 0) sb.append("(").append(l.subgroup).append(") ");
             sb.append(l.subject);
+            if (!l.room.isEmpty() && !l.subject.trim().endsWith(l.room)) sb.append(" · ").append(l.room);
 
             subject.setText(sb.toString());
             subject.setTextColor(ContextCompat.getColor(this, R.color.colorTextPrimary));

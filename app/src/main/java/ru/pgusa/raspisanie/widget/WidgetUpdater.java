@@ -91,6 +91,7 @@ public final class WidgetUpdater {
                 if (subject.length() > 0) subject.append(", ");
                 if (l.subgroup > 0) subject.append("(").append(l.subgroup).append(") ");
                 subject.append(l.subject);
+                if (!l.room.isEmpty() && !l.subject.trim().endsWith(l.room)) subject.append(" · ").append(l.room);
 
             }
             merged.subject = subject.toString();
@@ -125,6 +126,7 @@ public final class WidgetUpdater {
                 if (l.subgroup > 0) text.append("(").append(l.subgroup).append(") ");
                 boolean merged = l.subject.matches("(?s).*\\(\\d\\).*");
                 text.append(merged ? l.subject : SubjectShortener.shorten(l.subject));
+                if (!l.room.isEmpty() && !l.subject.trim().endsWith(l.room)) text.append(" · ").append(l.room);
 
                 views.setTextViewText(ROWS[i], text.toString());
                 views.setTextViewTextSize(ROWS[i], android.util.TypedValue.COMPLEX_UNIT_SP,
