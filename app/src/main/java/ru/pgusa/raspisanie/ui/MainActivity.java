@@ -151,6 +151,7 @@ public class MainActivity extends AppCompatActivity {
                 WidgetUpdater.updateAll(MainActivity.this);
                 if (announce) {
                     Toast.makeText(MainActivity.this, result.message, Toast.LENGTH_LONG).show();
+                    checkForUpdates();
                 }
             });
         });
