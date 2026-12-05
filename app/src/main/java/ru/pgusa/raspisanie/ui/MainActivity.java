@@ -151,13 +151,18 @@ public class MainActivity extends AppCompatActivity {
                 WidgetUpdater.updateAll(MainActivity.this);
                 if (announce) {
                     Toast.makeText(MainActivity.this, result.message, Toast.LENGTH_LONG).show();
-                    checkForUpdates();
+                    checkForUpdates(false);
                 }
             });
         });
     }
 
     private void checkForUpdates() {
+        if (!UpdateChecker.enabled()) return;
+        checkForUpdates(true);
+    }
+
+    private void checkForUpdates(boolean quiet) {
         if (!UpdateChecker.enabled()) return;
         executor.execute(() -> UpdateChecker.checkLatest((version, url) -> runOnUiThread(() -> {
             new AlertDialog.Builder(this)
@@ -166,6 +171,8 @@ public class MainActivity extends AppCompatActivity {
                     .setPositiveButton("Скачать", (d, w) -> downloadUpdate(url))
                     .setNegativeButton("Позже", null)
                     .show();
+        }), text -> runOnUiThread(() -> {
+            if (!quiet) Toast.makeText(MainActivity.this, text, Toast.LENGTH_LONG).show();
         })));
     }
 

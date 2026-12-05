@@ -22,6 +22,10 @@ public final class UpdateChecker {
         void onResult(String version, String apkUrl);
     }
 
+    public interface Status {
+        void onStatus(String text);
+    }
+
     private UpdateChecker() {
     }
 
@@ -30,12 +34,22 @@ public final class UpdateChecker {
     }
 
     public static void checkLatest(Callback callback) {
-        if (!enabled()) return;
+        checkLatest(callback, null);
+    }
+
+    public static void checkLatest(Callback callback, Status status) {
+        if (!enabled()) {
+            if (status != null) status.onStatus("Автообновление отключено");
+            return;
+        }
         try {
             String json = Http.getText("https://api.github.com/repos/" + BuildConfig.GITHUB_REPO + "/releases/latest");
             JSONObject release = new JSONObject(json);
             String tag = release.optString("tag_name", "").replaceFirst("^[vV]", "");
-            if (tag.isEmpty() || !isNewer(tag, BuildConfig.VERSION_NAME)) return;
+            if (tag.isEmpty() || !isNewer(tag, BuildConfig.VERSION_NAME)) {
+                if (status != null) status.onStatus("У вас последняя версия " + BuildConfig.VERSION_NAME);
+                return;
+            }
             JSONArray assets = release.optJSONArray("assets");
             String url = "";
             if (assets != null) {
@@ -48,9 +62,13 @@ public final class UpdateChecker {
                     }
                 }
             }
-            if (url.isEmpty()) return;
+            if (url.isEmpty()) {
+                if (status != null) status.onStatus("В релизе нет APK");
+                return;
+            }
             callback.onResult(tag, url);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            if (status != null) status.onStatus("Не удалось проверить обновления");
         }
     }
 
