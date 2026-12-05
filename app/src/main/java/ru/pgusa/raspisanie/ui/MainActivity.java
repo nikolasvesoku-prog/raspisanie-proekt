@@ -231,11 +231,23 @@ public class MainActivity extends AppCompatActivity {
         return (l.n >= 1 && l.n <= starts.length) ? starts[l.n - 1] : 99999L;
     }
 
+    private static String stripRoom(String text) {
+        if (text == null) return "";
+        String t = text;
+        for (int i = 0; i < 4; i++) {
+            String next = t.replaceAll("(?s)\\s*[·,;]?\\s*[-–—]?\\s*\\d{2,3}\\s?[А-Яа-яA-Za-z]*\\s*$", "").trim();
+            if (next.equals(t)) break;
+            t = next;
+        }
+        return t;
+    }
+
     private static List<Lesson> mergeSamePairs(List<Lesson> source) {
         List<Lesson> out = new ArrayList<>();
         java.util.LinkedHashMap<Integer, List<Lesson>> byNumber = new java.util.LinkedHashMap<>();
         List<Lesson> plain = new ArrayList<>();
         for (Lesson l : source) {
+            l.subject = stripRoom(l.subject);
             if (l.n <= 0) { plain.add(l); continue; }
             List<Lesson> bucket = byNumber.get(l.n);
             if (bucket == null) { bucket = new ArrayList<>(); byNumber.put(l.n, bucket); }
