@@ -50,6 +50,35 @@ public final class WidgetUpdater {
         scheduleBoundary(context);
     }
 
+    private static List<Lesson> mergeSamePairs(List<Lesson> source) {
+        List<Lesson> out = new ArrayList<>();
+        java.util.LinkedHashMap<Integer, List<Lesson>> byNumber = new java.util.LinkedHashMap<>();
+        List<Lesson> plain = new ArrayList<>();
+        for (Lesson l : source) {
+            if (l.n <= 0) { plain.add(l); continue; }
+            List<Lesson> bucket = byNumber.get(l.n);
+            if (bucket == null) { bucket = new ArrayList<>(); byNumber.put(l.n, bucket); }
+            bucket.add(l);
+        }
+        for (java.util.Map.Entry<Integer, List<Lesson>> e : byNumber.entrySet()) {
+            List<Lesson> bucket = e.getValue();
+            if (bucket.size() == 1) { out.add(bucket.get(0)); continue; }
+            Lesson merged = new Lesson();
+            merged.n = e.getKey();
+            StringBuilder subject = new StringBuilder();
+            for (Lesson l : bucket) {
+                if (subject.length() > 0) subject.append(", ");
+                if (l.subgroup > 0) subject.append("(").append(l.subgroup).append(") ");
+                subject.append(l.subject);
+                if (!l.room.isEmpty() && !l.subject.trim().endsWith(l.room)) subject.append(" · ").append(l.room);
+            }
+            merged.subject = subject.toString();
+            out.add(merged);
+        }
+        out.addAll(plain);
+        return out;
+    }
+
     public static RemoteViews build(Context context) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_schedule);
         ScheduleStore store = new ScheduleStore(context);
@@ -64,7 +93,7 @@ public final class WidgetUpdater {
         String left = ScheduleTimeline.pairsLeftText(schedule, group, pairs, now, shift);
         views.setTextViewText(R.id.widget_group, left);
 
-        List<Lesson> lessons = schedule == null ? new ArrayList<>() : schedule.lessons(group);
+        List<Lesson> lessons = schedule == null ? new ArrayList<>() : mergeSamePairs(schedule.lessons(group));
         for (int i = 0; i < ROWS.length; i++) {
             if (i < lessons.size()) {
                 Lesson l = lessons.get(i);

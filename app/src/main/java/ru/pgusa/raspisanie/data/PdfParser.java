@@ -331,10 +331,12 @@ public final class PdfParser {
             if (!pairToken.isEmpty()) {
                 if (countSubgroups(rest) >= 2) {
                     java.util.List<String> roomsAll = new ArrayList<>();
-                    Matcher tailM = Pattern.compile("[-–—]\\s*(\\d{1,3}[А-Яа-яA-Za-z]*)\\s*(?:,\\s*(\\d{1,3}[А-Яа-яA-Za-z]*))?\\s*$").matcher(rest);
+                    Matcher tailM = Pattern.compile("[-–—]\\s*([^–—-]+)$").matcher(rest);
                     if (tailM.find()) {
-                        roomsAll.add(tailM.group(1));
-                        if (tailM.group(2) != null) roomsAll.add(tailM.group(2));
+                        for (String r : tailM.group(1).split(",")) {
+                            String rr = r.replaceAll("[^0-9А-Яа-яA-Za-z]", "").trim();
+                            if (!rr.isEmpty() && !roomsAll.contains(rr)) roomsAll.add(rr);
+                        }
                     }
                     if (!room.isEmpty() && !roomsAll.contains(room)) roomsAll.add(room);
                     java.util.List<String> teachersAll = new ArrayList<>();

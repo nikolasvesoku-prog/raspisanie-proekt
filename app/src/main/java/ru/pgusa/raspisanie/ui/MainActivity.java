@@ -219,10 +219,45 @@ public class MainActivity extends AppCompatActivity {
         renderStatus(schedule, group);
     }
 
+    private static List<Lesson> mergeSamePairs(List<Lesson> source) {
+        List<Lesson> out = new ArrayList<>();
+        java.util.LinkedHashMap<Integer, List<Lesson>> byNumber = new java.util.LinkedHashMap<>();
+        List<Lesson> plain = new ArrayList<>();
+        for (Lesson l : source) {
+            if (l.n <= 0) { plain.add(l); continue; }
+            List<Lesson> bucket = byNumber.get(l.n);
+            if (bucket == null) { bucket = new ArrayList<>(); byNumber.put(l.n, bucket); }
+            bucket.add(l);
+        }
+        for (java.util.Map.Entry<Integer, List<Lesson>> e : byNumber.entrySet()) {
+            List<Lesson> bucket = e.getValue();
+            if (bucket.size() == 1) { out.add(bucket.get(0)); continue; }
+            Lesson merged = new Lesson();
+            merged.n = e.getKey();
+            StringBuilder subject = new StringBuilder();
+            StringBuilder teacher = new StringBuilder();
+            for (Lesson l : bucket) {
+                if (subject.length() > 0) subject.append(", ");
+                if (l.subgroup > 0) subject.append("(").append(l.subgroup).append(") ");
+                subject.append(l.subject);
+                if (!l.room.isEmpty() && !l.subject.trim().endsWith(l.room)) subject.append(" · ").append(l.room);
+                if (!l.teacher.isEmpty()) {
+                    if (teacher.length() > 0) teacher.append(", ");
+                    teacher.append(l.teacher);
+                }
+            }
+            merged.subject = subject.toString();
+            merged.teacher = teacher.toString();
+            out.add(merged);
+        }
+        out.addAll(plain);
+        return out;
+    }
+
     private void renderLessons(DaySchedule schedule, String group) {
         lessonsContainer.removeAllViews();
         if (schedule == null) return;
-        List<Lesson> lessons = schedule.lessons(group);
+        List<Lesson> lessons = mergeSamePairs(schedule.lessons(group));
         List<Bells.Pair> pairs = Bells.parse(store.bells());
         if (lessons.isEmpty()) {
             TextView empty = new TextView(this);
