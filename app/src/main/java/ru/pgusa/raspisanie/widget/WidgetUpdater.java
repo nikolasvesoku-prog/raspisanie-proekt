@@ -50,6 +50,15 @@ public final class WidgetUpdater {
         scheduleBoundary(context);
     }
 
+    private static long widgetKey(Lesson l) {
+        if (l.clock != null && l.clock.contains(":")) {
+            String[] p = l.clock.split(":");
+            try { return Long.parseLong(p[0]) * 60 + Long.parseLong(p[1]); } catch (NumberFormatException ignored) { }
+        }
+        long[] starts = {480, 585, 710, 815, 915};
+        return (l.n >= 1 && l.n <= starts.length) ? starts[l.n - 1] : 99999L;
+    }
+
     private static List<Lesson> mergeSamePairs(List<Lesson> source) {
         List<Lesson> out = new ArrayList<>();
         java.util.LinkedHashMap<Integer, List<Lesson>> byNumber = new java.util.LinkedHashMap<>();
@@ -70,12 +79,13 @@ public final class WidgetUpdater {
                 if (subject.length() > 0) subject.append(", ");
                 if (l.subgroup > 0) subject.append("(").append(l.subgroup).append(") ");
                 subject.append(l.subject);
-                if (!l.room.isEmpty() && !l.subject.trim().endsWith(l.room)) subject.append(" · ").append(l.room);
+
             }
             merged.subject = subject.toString();
             out.add(merged);
         }
         out.addAll(plain);
+        java.util.Collections.sort(out, (a, b) -> Long.compare(widgetKey(a), widgetKey(b)));
         return out;
     }
 
