@@ -213,6 +213,17 @@ public final class PdfParser {
                 Lesson l = new Lesson(); l.n = 0; l.subject = rest; l.teacher = teacher; l.room = room; extractSubgroup(l); lessons.add(l);
                 continue;
             }
+            if (SUBGROUP.matcher(rest).find() && !lessons.isEmpty()) {
+                Lesson prev = lessons.get(lessons.size() - 1);
+                Lesson l = new Lesson();
+                l.n = prev.n;
+                l.subject = rest;
+                l.teacher = teacher;
+                l.room = room;
+                extractSubgroup(l);
+                lessons.add(l);
+                continue;
+            }
             if (!lessons.isEmpty()) {
                 Lesson last = lessons.get(lessons.size() - 1);
                 last.subject = (last.subject + " " + rest).trim();
