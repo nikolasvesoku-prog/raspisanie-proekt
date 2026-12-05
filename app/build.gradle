@@ -16,8 +16,8 @@ android {
         applicationId "ru.pgusa.raspisanie"
         minSdk 24
         targetSdk 34
-        versionCode 25
-        versionName "1.24"
+        versionCode 26
+        versionName "1.25"
         buildConfigField "String", "GITHUB_REPO", "\"${project.findProperty('githubRepo') ?: ''}\""
     }
 
