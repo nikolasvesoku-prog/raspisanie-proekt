@@ -101,7 +101,8 @@ public final class WidgetUpdater {
                 StringBuilder text = new StringBuilder();
                 if (!time.isEmpty()) text.append(time).append("  ");
                 if (l.subgroup > 0) text.append("(").append(l.subgroup).append(") ");
-                text.append(SubjectShortener.shorten(l.subject));
+                boolean merged = l.subject.matches("(?s).*\\(\\d\\).*");
+                text.append(merged ? l.subject : SubjectShortener.shorten(l.subject));
                 if (!l.room.isEmpty() && !l.subject.trim().endsWith(l.room)) text.append(" · ").append(l.room);
                 views.setTextViewText(ROWS[i], text.toString());
                 views.setTextViewTextSize(ROWS[i], android.util.TypedValue.COMPLEX_UNIT_SP,
