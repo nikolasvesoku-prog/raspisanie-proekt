@@ -237,17 +237,35 @@ public class MainActivity extends AppCompatActivity {
             time.setWidth(dp(58));
             row.addView(time);
 
+            LinearLayout right = new LinearLayout(this);
+            right.setOrientation(LinearLayout.VERTICAL);
+            right.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
             TextView subject = new TextView(this);
-            StringBuilder sb = new StringBuilder();
-            if (l.subgroup > 0) sb.append("(").append(l.subgroup).append(" подгр.) ");
-            sb.append(l.subject);
+            StringBuilder sb = new StringBuilder(l.subject);
             if (!l.room.isEmpty()) sb.append(" · ").append(l.room);
-            if (!l.teacher.isEmpty()) sb.append("\n").append(l.teacher);
             subject.setText(sb.toString());
             subject.setTextColor(ContextCompat.getColor(this, R.color.colorTextPrimary));
             subject.setTextSize(16);
-            subject.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(subject);
+            right.addView(subject);
+
+            if (l.subgroup > 0) {
+                TextView sub = new TextView(this);
+                sub.setText("(" + l.subgroup + " подгр.)");
+                sub.setTextColor(ContextCompat.getColor(this, R.color.colorAccentSoft));
+                sub.setTextSize(13);
+                right.addView(sub);
+            }
+
+            if (!l.teacher.isEmpty()) {
+                TextView teacher = new TextView(this);
+                teacher.setText(l.teacher);
+                teacher.setTextColor(ContextCompat.getColor(this, R.color.colorTextTertiary));
+                teacher.setTextSize(13);
+                right.addView(teacher);
+            }
+
+            row.addView(right);
             lessonsContainer.addView(row);
         }
     }
