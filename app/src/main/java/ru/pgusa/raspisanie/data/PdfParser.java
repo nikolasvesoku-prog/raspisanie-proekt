@@ -356,7 +356,7 @@ public final class PdfParser {
                         part.subgroup = Integer.parseInt(pm.group(2));
                         part.subject = pm.group(1).replaceAll("^[\\s,;\\-–—]+", "").replaceAll("[\\s,;\\-–—]+$", "").trim();
                         if (index < teachersAll.size()) part.teacher = teachersAll.get(index);
-                        if (index < roomsAll.size()) part.room = roomsAll.get(index);
+                        if (index < roomsAll.size()) part.room = roomsAll.get(index); else if (index == 1 && !room.isEmpty()) part.room = room;
                         lessons.add(part);
                         position = pm.end();
                         index++;
