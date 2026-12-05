@@ -118,7 +118,26 @@ public final class PdfParser {
                     continue;
                 }
                 String text = l.subject;
+                java.util.List<String> teachers = new ArrayList<>();
+                Matcher tp = Pattern.compile("\\(([^()]*[.][^()]*)\\)").matcher(text);
+                while (tp.find()) {
+                    for (String t : tp.group(1).split(",")) {
+                        String name = t.trim();
+                        if (!name.isEmpty()) teachers.add(name);
+                    }
+                }
+                java.util.List<String> rooms = new ArrayList<>();
+                Matcher rp = Pattern.compile("[-–—]\\s*(\\d{2,3}\\s?[А-Яа-яA-Za-z]*)\\s*$").matcher(text.trim());
+                if (rp.find()) rooms.add(rp.group(1).replaceAll("\\s+", ""));
+                Matcher rp2 = Pattern.compile("(\\d{2,3}\\s?[А-Яа-яA-Za-z]*)\\s*$").matcher(text.trim());
+                if (rp2.find()) {
+                    String last = rp2.group(1).replaceAll("\\s+", "");
+                    if (!rooms.contains(last)) rooms.add(last);
+                }
+                if (!l.room.isEmpty() && !rooms.contains(l.room)) rooms.add(l.room);
+
                 int previous = 0;
+                int index = 0;
                 Matcher m2 = SUBGROUP.matcher(text);
                 while (m2.find()) {
                     Lesson part = new Lesson();
@@ -128,8 +147,13 @@ public final class PdfParser {
                     chunk = chunk.replaceAll("^[\\s,;\\-–—]+", "").replaceAll("[\\s,;\\-–—]+$", "");
                     part.subject = chunk;
                     splitDashLesson(part);
+                    if (index < teachers.size()) part.teacher = teachers.get(index);
+                    if (index < rooms.size()) part.room = rooms.get(index);
+                    part.subject = part.subject.replaceAll("\\([^()]*\\)", " ").replaceAll("\\s+", " ").trim();
+                    part.subject = part.subject.replaceAll("[\\s,;\\-–—]+$", "").trim();
                     result.add(part);
                     previous = m2.end();
+                    index++;
                 }
             }
             entry.setValue(result);
