@@ -250,20 +250,14 @@ public class MainActivity extends AppCompatActivity {
             right.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView subject = new TextView(this);
-            StringBuilder sb = new StringBuilder(l.subject);
+            StringBuilder sb = new StringBuilder();
+            if (l.subgroup > 0) sb.append("(").append(l.subgroup).append(") ");
+            sb.append(l.subject);
             if (!l.room.isEmpty()) sb.append(" · ").append(l.room);
             subject.setText(sb.toString());
             subject.setTextColor(ContextCompat.getColor(this, R.color.colorTextPrimary));
             subject.setTextSize(16);
             right.addView(subject);
-
-            if (l.subgroup > 0) {
-                TextView sub = new TextView(this);
-                sub.setText("(" + l.subgroup + " подгр.)");
-                sub.setTextColor(ContextCompat.getColor(this, R.color.colorAccentSoft));
-                sub.setTextSize(13);
-                right.addView(sub);
-            }
 
             if (!l.teacher.isEmpty()) {
                 TextView teacher = new TextView(this);
