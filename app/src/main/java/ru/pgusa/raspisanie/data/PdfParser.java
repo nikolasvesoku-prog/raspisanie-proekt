@@ -104,6 +104,7 @@ public final class PdfParser {
         splitMultiSubgroup(schedule);
         splitCommaSubgroup(schedule);
         splitInnerPairs(schedule);
+        extractClock(schedule);
         return schedule;
     }
 
@@ -218,6 +219,21 @@ public final class PdfParser {
                 }
             }
             entry.setValue(result);
+        }
+    }
+
+    private static void extractClock(DaySchedule schedule) {
+        Pattern timeAtStart = Pattern.compile("^(\\d{1,2})[.:](\\d{2})\\s+(.+)$");
+        for (Map.Entry<String, List<Lesson>> e : schedule.groups.entrySet()) {
+            for (Lesson l : e.getValue()) {
+                Matcher m = timeAtStart.matcher(l.subject.trim());
+                if (m.matches()) {
+                    String hh = m.group(1);
+                    if (hh.length() == 1) hh = "0" + hh;
+                    l.clock = hh + ":" + m.group(2);
+                    l.subject = m.group(3).trim();
+                }
+            }
         }
     }
 

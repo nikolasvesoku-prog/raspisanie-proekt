@@ -9,6 +9,7 @@ public class Lesson {
     public String teacher = "";
     public String room = "";
     public int subgroup;
+    public String clock = "";
 
     public JSONObject toJson() throws JSONException {
         JSONObject o = new JSONObject();
@@ -17,6 +18,7 @@ public class Lesson {
         o.put("teacher", teacher);
         o.put("room", room);
         o.put("subgroup", subgroup);
+        o.put("clock", clock);
         return o;
     }
 
@@ -27,6 +29,7 @@ public class Lesson {
         l.teacher = o.optString("teacher");
         l.room = o.optString("room");
         l.subgroup = o.optInt("subgroup");
+        l.clock = o.optString("clock");
         return l;
     }
 

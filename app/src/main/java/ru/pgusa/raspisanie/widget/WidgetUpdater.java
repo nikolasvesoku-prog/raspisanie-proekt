@@ -97,7 +97,7 @@ public final class WidgetUpdater {
         for (int i = 0; i < ROWS.length; i++) {
             if (i < lessons.size()) {
                 Lesson l = lessons.get(i);
-                String time = l.n > 0 ? Bells.startTime(pairs, l.n) : "";
+                String time = l.n > 0 ? Bells.startTime(pairs, l.n) : l.clock;
                 StringBuilder text = new StringBuilder();
                 if (!time.isEmpty()) text.append(time).append("  ");
                 if (l.subgroup > 0) text.append("(").append(l.subgroup).append(") ");

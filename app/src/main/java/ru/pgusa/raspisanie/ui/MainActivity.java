@@ -273,7 +273,7 @@ public class MainActivity extends AppCompatActivity {
             row.setPadding(0, 10, 0, 10);
 
             TextView time = new TextView(this);
-            String t = l.n > 0 ? Bells.startTime(pairs, l.n) : (l.n == 0 ? "" : "");
+            String t = l.n > 0 ? Bells.startTime(pairs, l.n) : l.clock;
             time.setText(t.isEmpty() ? "—" : t);
             time.setTextColor(ContextCompat.getColor(this, R.color.colorTextSecondary));
             time.setTextSize(15);
