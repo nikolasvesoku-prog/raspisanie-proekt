@@ -336,6 +336,7 @@ public final class PdfParser {
                         roomsAll.add(tailM.group(1));
                         if (tailM.group(2) != null) roomsAll.add(tailM.group(2));
                     }
+                    if (!room.isEmpty() && !roomsAll.contains(room)) roomsAll.add(room);
                     java.util.List<String> teachersAll = new ArrayList<>();
                     Matcher parM = Pattern.compile("\\(([^()]*[.][^()]*)\\)").matcher(rest);
                     while (parM.find()) {
