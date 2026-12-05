@@ -102,7 +102,47 @@ public final class PdfParser {
         LinkedHashMap<String, List<Lesson>> best = score(table) >= score(columns) ? table : columns;
         schedule.groups.putAll(best);
         splitMultiSubgroup(schedule);
+        splitCommaSubgroup(schedule);
         return schedule;
+    }
+
+    private static void splitCommaSubgroup(DaySchedule schedule) {
+        for (Map.Entry<String, List<Lesson>> entry : schedule.groups.entrySet()) {
+            List<Lesson> source = entry.getValue();
+            List<Lesson> result = new ArrayList<>();
+            for (Lesson l : source) {
+                Matcher m = Pattern.compile("^(.+?)\\s*,\\s*(.+?)\\s*\\(\\s*(\\d)\\s*подгр[а-я.]*\\)(.*)$").matcher(l.subject);
+                if (!m.matches()) {
+                    result.add(l);
+                    continue;
+                }
+                int mark = Integer.parseInt(m.group(3));
+                Lesson first = new Lesson();
+                first.n = l.n;
+                first.subject = m.group(1).trim();
+                first.subgroup = mark == 1 ? 2 : 1;
+                result.add(first);
+
+                Lesson second = new Lesson();
+                second.n = l.n;
+                second.subgroup = mark;
+                second.subject = m.group(2).trim();
+                String tail = m.group(4) == null ? "" : m.group(4).trim();
+                String text = tail.replaceAll("^[\\)\\s,;\\-–—]+", "");
+                String[] teachers = text.split(",");
+                java.util.List<String> rooms = new ArrayList<>();
+                Matcher rp = Pattern.compile("(\\d{2,3}\\s?[А-Яа-яA-Za-z]*)\\s*$").matcher(text.trim());
+                if (rp.find()) rooms.add(rp.group(1).replaceAll("\\s+", ""));
+                if (!l.room.isEmpty() && !rooms.contains(l.room)) rooms.add(l.room);
+                if (teachers.length > 0) {
+                    String t = teachers[0].replaceAll("[()]", " ").trim();
+                    if (t.contains(".")) second.teacher = t;
+                }
+                if (!rooms.isEmpty()) second.room = rooms.get(rooms.size() - 1);
+                result.add(second);
+            }
+            entry.setValue(result);
+        }
     }
 
     private static void splitMultiSubgroup(DaySchedule schedule) {
