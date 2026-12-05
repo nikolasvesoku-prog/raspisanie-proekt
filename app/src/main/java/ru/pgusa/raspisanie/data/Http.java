@@ -35,6 +35,21 @@ public final class Http {
         }
     }
 
+    public static String redirectLocation(String url) throws IOException {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(20000);
+            c.setRequestProperty("User-Agent", UA);
+            c.setInstanceFollowRedirects(false);
+            int code = c.getResponseCode();
+            return c.getHeaderField("Location");
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     public static String getText(String url) throws IOException {
         String charset = "UTF-8";
         byte[] data = get(url);

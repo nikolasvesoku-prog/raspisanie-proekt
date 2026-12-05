@@ -67,8 +67,37 @@ public final class UpdateChecker {
                 return;
             }
             callback.onResult(tag, url);
+        } catch (Exception apiError) {
+            String tag = latestTagByHtml();
+            if (!tag.isEmpty()) {
+                if (!isNewer(tag, BuildConfig.VERSION_NAME)) {
+                    if (status != null) status.onStatus("У вас последняя версия " + BuildConfig.VERSION_NAME);
+                    return;
+                }
+                String version = tag.replaceFirst("^[vV]", "");
+                String url = "https://github.com/" + BuildConfig.GITHUB_REPO + "/releases/download/" + tag
+                        + "/Raspisanie-PGU-" + version + ".apk";
+                callback.onResult(tag, url);
+                return;
+            }
+            if (status != null) status.onStatus("Не удалось проверить обновления: нет связи с GitHub");
+        }
+    }
+
+    private static String latestTagByHtml() {
+        try {
+            String location = Http.redirectLocation("https://github.com/" + BuildConfig.GITHUB_REPO + "/releases/latest");
+            if (location == null) return "";
+            int idx = location.lastIndexOf("/tag/");
+            if (idx < 0) return "";
+            String tag = location.substring(idx + 5).trim();
+            int cut = tag.indexOf(63);
+            if (cut > 0) tag = tag.substring(0, cut);
+            cut = tag.indexOf(35);
+            if (cut > 0) tag = tag.substring(0, cut);
+            return tag;
         } catch (Exception e) {
-            if (status != null) status.onStatus("Не удалось проверить обновления");
+            return "";
         }
     }
 
