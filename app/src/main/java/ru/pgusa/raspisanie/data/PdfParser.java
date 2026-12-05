@@ -113,6 +113,26 @@ public final class PdfParser {
             for (Lesson l : source) {
                 Matcher m = Pattern.compile("^(.+?)\\s*,\\s*(.+?)\\s*\\(\\s*(\\d)\\s*подгр[а-я.]*\\)(.*)$").matcher(l.subject);
                 if (!m.matches()) {
+                    if (l.subgroup > 0 && l.subject.contains(",")) {
+                        int comma = l.subject.indexOf(",");
+                        String left = l.subject.substring(0, comma).trim();
+                        String right = l.subject.substring(comma + 1).trim();
+                        right = right.replaceAll("\\([^()]*\\)", " ").replaceAll("[-–—]?\\s*\\d{2,3}[А-Яа-яA-Za-z]*\\s*$", " ");
+                        right = right.replaceAll("\\s+", " ").replaceAll("[\\s,;\\-–—]+$", "").trim();
+                        if (!left.isEmpty() && !right.isEmpty()) {
+                            Lesson a = new Lesson();
+                            a.n = l.n;
+                            a.subject = left;
+                            a.subgroup = l.subgroup == 1 ? 2 : 1;
+                            result.add(a);
+                            Lesson b = new Lesson();
+                            b.n = l.n;
+                            b.subject = right;
+                            b.subgroup = l.subgroup;
+                            result.add(b);
+                            continue;
+                        }
+                    }
                     result.add(l);
                     continue;
                 }
