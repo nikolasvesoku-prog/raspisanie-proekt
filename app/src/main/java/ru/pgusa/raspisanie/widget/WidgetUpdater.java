@@ -29,7 +29,7 @@ public final class WidgetUpdater {
 
     private static final int[] ROWS = {
             R.id.widget_row1, R.id.widget_row2, R.id.widget_row3,
-            R.id.widget_row4, R.id.widget_row5
+            R.id.widget_row4, R.id.widget_row5, R.id.widget_row6, R.id.widget_row7
     };
 
     private static final String[] MONTHS = {
@@ -129,8 +129,8 @@ public final class WidgetUpdater {
                 if (!l.room.isEmpty() && !l.subject.trim().endsWith(l.room)) text.append(" · ").append(l.room);
 
                 views.setTextViewText(ROWS[i], text.toString());
-                views.setTextViewTextSize(ROWS[i], android.util.TypedValue.COMPLEX_UNIT_SP,
-                        text.length() > 30 ? 11f : 12f);
+                float size = lessons.size() > 5 ? 8.5f : (text.length() > 30 ? 9.5f : 10f);
+                views.setTextViewTextSize(ROWS[i], android.util.TypedValue.COMPLEX_UNIT_SP, size);
             } else {
                 views.setTextViewText(ROWS[i], "");
             }
@@ -203,9 +203,18 @@ public final class WidgetUpdater {
         intent.setAction(ScheduleWidgetProvider.ACTION_REFRESH);
         PendingIntent pending = PendingIntent.getBroadcast(context, 1, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent second = PendingIntent.getBroadcast(context, 2, intent.cloneFilter() == null ? intent : intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         try {
+            if (android.os.Build.VERSION.SDK_INT >= 31 && !alarmManager.canScheduleExactAlarms()) {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending);
+            } else if (android.os.Build.VERSION.SDK_INT >= 23) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending);
+            } else {
+                alarmManager.setExact(AlarmManager.RTC_WAKEUP, trigger, pending);
+            }
+            alarmManager.set(AlarmManager.RTC_WAKEUP, trigger + 20000, second);
+        } catch (SecurityException e) {
             alarmManager.set(AlarmManager.RTC_WAKEUP, trigger, pending);
-        } catch (SecurityException ignored) {
         }
     }
 

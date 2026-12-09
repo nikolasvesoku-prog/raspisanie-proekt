@@ -66,6 +66,8 @@
             <TextView android:id="@+id/widget_row3" style="@style/WidgetRow" />
             <TextView android:id="@+id/widget_row4" style="@style/WidgetRow" />
             <TextView android:id="@+id/widget_row5" style="@style/WidgetRow" />
+            <TextView android:id="@+id/widget_row6" style="@style/WidgetRow" />
+            <TextView android:id="@+id/widget_row7" style="@style/WidgetRow" />
         </LinearLayout>
 
         <LinearLayout
