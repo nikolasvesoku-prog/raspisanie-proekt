@@ -30,7 +30,7 @@ public final class UpdateChecker {
     }
 
     public static boolean enabled() {
-        return BuildConfig.GITHUB_REPO != null && !BuildConfig.GITHUB_REPO.isEmpty();
+        return false;
     }
 
     public static void checkLatest(Callback callback) {

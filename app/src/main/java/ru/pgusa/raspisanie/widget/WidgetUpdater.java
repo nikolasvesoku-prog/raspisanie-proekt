@@ -213,6 +213,8 @@ public final class WidgetUpdater {
                 alarmManager.setExact(AlarmManager.RTC_WAKEUP, trigger, pending);
             }
             alarmManager.set(AlarmManager.RTC_WAKEUP, trigger + 20000, second);
+            PendingIntent tick = PendingIntent.getBroadcast(context, 3, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            alarmManager.setRepeating(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 60000, 60000, tick);
         } catch (SecurityException e) {
             alarmManager.set(AlarmManager.RTC_WAKEUP, trigger, pending);
         }
