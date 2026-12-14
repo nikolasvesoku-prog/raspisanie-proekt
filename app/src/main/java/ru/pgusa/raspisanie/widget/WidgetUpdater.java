@@ -146,15 +146,7 @@ public final class WidgetUpdater {
                 state.inLesson ? R.color.colorAccentSoft : R.color.colorAccent));
         views.setTextViewText(R.id.widget_subtitle, state.subtitle);
 
-        if (state.targetMs > 0) {
-            long remaining = Math.max(0, state.targetMs - System.currentTimeMillis());
-            views.setChronometerCountDown(R.id.widget_timer, true);
-            views.setChronometer(R.id.widget_timer,
-                    SystemClock.elapsedRealtime() + remaining, "%s", true);
-        } else {
-            views.setChronometerCountDown(R.id.widget_timer, false);
-            views.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime(), "%s", false);
-        }
+        views.setTextViewText(R.id.widget_timer, ru.pgusa.raspisanie.util.Bells.formatRemaining(state.targetMs, now));
 
         Intent open = new Intent(context, MainActivity.class);
         PendingIntent pending = PendingIntent.getActivity(context, 0, open,
